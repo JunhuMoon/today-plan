@@ -514,6 +514,7 @@
           fbUid = cred.user.uid;
           updateCloudBadge('☁️ 가족 클라우드 연결됨', true);
           if (state.initialized && state.familyId) {
+            await pushFamilyToCloud();
             subscribeFamilyDoc(state.familyId);
           }
         } catch (e) {
@@ -547,8 +548,9 @@
           safeWriteState(state);
           isApplyingRemote = false;
           render();
-        }, () => {
-          updateCloudBadge('💾 로컬 저장 모드', false);
+        }, (err) => {
+          const c = err && err.code ? err.code : 'sync-err';
+          updateCloudBadge('⚠️ 클라우드 동기화 오류 (' + c + ')', false);
         });
       }
 
@@ -556,18 +558,35 @@
         if (isApplyingRemote || !fbDb || !fbUid || !state.initialized || !state.familyId) return;
         try {
           const ref = fbDb.collection('families').doc(state.familyId);
-          const snap = await ref.get();
-          const existingUids = snap.exists && Array.isArray(snap.data().memberUids) ? snap.data().memberUids : [];
+          let existingUids = [];
+          let docExists = false;
+          try {
+            const snap = await ref.get();
+            if (snap.exists) {
+              docExists = true;
+              if (Array.isArray(snap.data().memberUids)) existingUids = snap.data().memberUids;
+            }
+          } catch (readErr) {
+            docExists = false;
+          }
           const memberUids = Array.from(new Set([...existingUids, fbUid]));
-          await ref.set({
+          const payload = {
             familyId: state.familyId,
             memberUids,
             parentPinHash: state.parentPinHash || '',
             kids: state.kids,
             notifications: state.notifications,
             updatedAt: Date.now()
-          }, { merge: true });
-        } catch (e) {}
+          };
+          if (docExists) {
+            await ref.set(payload, { merge: true });
+          } else {
+            await ref.set(payload);
+          }
+          updateCloudBadge('☁️ 가족 클라우드 연결됨', true);
+        } catch (e) {
+          console.warn('pushFamilyToCloud error:', e);
+        }
       }
 
 
@@ -877,7 +896,10 @@
           state.kids = ui.setupKids.map(name => createDefaultKid(name));
           state.notifications = [];
           safeWriteState(state);
-          if (fbDb && state.familyId) subscribeFamilyDoc(state.familyId);
+          if (fbDb && state.familyId) {
+            await pushFamilyToCloud();
+            subscribeFamilyDoc(state.familyId);
+          }
           ui.activeKidId = state.kids[0].id;
           ui.view = 'home';
           render();
