@@ -202,7 +202,7 @@
     
     .kid-cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
     .kid-select-card {
-      background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--radius-lg);
+      background: var(--surface-solid); color: var(--text-main); border: 1px solid var(--border); border-radius: var(--radius-lg);
       padding: 18px; text-align: left; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-sm);
     }
     .kid-select-card:hover { box-shadow: var(--shadow-md); border-color: var(--primary); }
@@ -410,11 +410,52 @@
       height: 100%;
       pointer-events: none;
     }
-    .mascot-tint-sky { filter: drop-shadow(0 8px 14px rgba(56, 189, 248, 0.25)) sepia(0.28) hue-rotate(175deg) saturate(1.45); }
-    .mascot-tint-mint { filter: drop-shadow(0 8px 14px rgba(16, 185, 129, 0.25)) sepia(0.26) hue-rotate(105deg) saturate(1.35); }
-    .mascot-tint-lemon { filter: drop-shadow(0 8px 14px rgba(245, 158, 11, 0.25)) sepia(0.32) hue-rotate(12deg) saturate(1.45); }
-    .mascot-tint-lavender { filter: drop-shadow(0 8px 14px rgba(139, 92, 246, 0.25)) sepia(0.28) hue-rotate(230deg) saturate(1.35); }
-    .mascot-tint-peach { filter: drop-shadow(0 8px 14px rgba(244, 114, 182, 0.25)) sepia(0.30) hue-rotate(308deg) saturate(1.4); }
+    .mascot-tint-sky {
+      filter: drop-shadow(0 8px 14px rgba(56, 189, 248, 0.35)) brightness(0.91) sepia(0.68) hue-rotate(165deg) saturate(2.5);
+    }
+    .mascot-tint-mint {
+      filter: drop-shadow(0 8px 14px rgba(16, 185, 129, 0.35)) brightness(0.91) sepia(0.66) hue-rotate(96deg) saturate(2.3);
+    }
+    .mascot-tint-lemon {
+      filter: drop-shadow(0 8px 14px rgba(245, 158, 11, 0.35)) brightness(0.94) sepia(0.72) hue-rotate(8deg) saturate(2.6);
+    }
+    .mascot-tint-lavender {
+      filter: drop-shadow(0 8px 14px rgba(139, 92, 246, 0.35)) brightness(0.90) sepia(0.68) hue-rotate(220deg) saturate(2.4);
+    }
+    .mascot-tint-peach {
+      filter: drop-shadow(0 8px 14px rgba(244, 114, 182, 0.35)) brightness(0.92) sepia(0.68) hue-rotate(300deg) saturate(2.4);
+    }
+    @keyframes mascotFloat {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(1.2deg); }
+    }
+    @keyframes mascotBounce {
+      0%, 100% { transform: translateY(0px) scale(1); }
+      40% { transform: translateY(-10px) scale(1.04); }
+      70% { transform: translateY(-3px) scale(0.99); }
+    }
+    @keyframes mascotWiggle {
+      0%, 100% { transform: rotate(0deg); }
+      25% { transform: rotate(-3.5deg) translateY(-2px); }
+      75% { transform: rotate(3.5deg) translateY(-2px); }
+    }
+    @keyframes mascotSleep {
+      0%, 100% { transform: translateY(0px) scaleY(1); }
+      50% { transform: translateY(2px) scaleY(0.97); }
+    }
+    .mascot-motion-hello { animation: mascotFloat 3.2s ease-in-out infinite; }
+    .mascot-motion-happy, .mascot-motion-surprised, .mascot-motion-best, .mascot-motion-love {
+      animation: mascotBounce 1.8s ease-in-out infinite;
+    }
+    .mascot-motion-fighting, .mascot-motion-angry {
+      animation: mascotWiggle 1.4s ease-in-out infinite;
+    }
+    .mascot-motion-thinking, .mascot-motion-sad {
+      animation: mascotFloat 4.2s ease-in-out infinite;
+    }
+    .mascot-motion-sleepy {
+      animation: mascotSleep 3.6s ease-in-out infinite;
+    }
     .mascot-suit-aura {
       box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.35), 0 12px 30px rgba(245, 158, 11, 0.24) !important;
     }
@@ -479,6 +520,7 @@
           <span class="badge-dot" id="notifBadge" style="display:none;">0</span>
         </button>
         <button class="btn btn-primary btn-sm" id="parentModeBtn">부모님 화면</button>
+        <button class="btn btn-sm" id="logoutBtn" title="현재 기기에서 로그아웃 (저장된 이름 기록은 유지)">로그아웃</button>
         <button class="btn btn-sm" id="resetAppDataBtn" title="이 앱의 저장 데이터만 초기화">데이터 초기화</button>
       </div>
     </header>
@@ -552,11 +594,16 @@
       </div>
       <canvas id="cameraCanvas" style="display:none;"></canvas>
       <div id="cameraCaptureControls" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-        <button type="button" class="btn btn-primary" id="cameraSnapBtn" style="flex:1;">📸 사진 찍기</button>
+        <button type="button" class="btn btn-primary" id="cameraSnapBtn" style="flex:1;">📸 바로 찍기</button>
         <button type="button" class="btn" id="cameraFlipBtn" title="전면/후면 전환">🔄 전환</button>
+        <button type="button" class="btn" id="cameraRetryBtn" title="카메라 다시 연결">🔌 재연결</button>
+        <label class="btn btn-yellow" style="cursor:pointer;">
+          📷 기본 카메라
+          <input type="file" id="cameraNativeInput" accept="image/*" capture="environment" style="display:none;" />
+        </label>
         <label class="btn" style="cursor:pointer;">
-          📁 파일/기본카메라
-          <input type="file" id="cameraFileInput" accept="image/*" capture="environment" style="display:none;" />
+          🖼️ 갤러리
+          <input type="file" id="cameraGalleryInput" accept="image/*" style="display:none;" />
         </label>
       </div>
       <div id="cameraConfirmControls" style="display:none; margin-top:12px;">
@@ -585,6 +632,22 @@
   <script>
     (function () {
       const STORAGE_KEY = 'today-plan-family-v1';
+      const RECENT_KIDS_KEY = 'today-plan-recent-kids-v1';
+      function getRecentKidNames() {
+        try { const arr = JSON.parse(localStorage.getItem(RECENT_KIDS_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
+      }
+      function saveRecentKidNames(names) {
+        try {
+          const merged = Array.from(new Set([...names, ...getRecentKidNames()])).filter(Boolean).slice(0, 8);
+          localStorage.setItem(RECENT_KIDS_KEY, JSON.stringify(merged));
+        } catch (e) {}
+      }
+      function removeRecentKidName(name) {
+        try {
+          const next = getRecentKidNames().filter(n => n !== name);
+          localStorage.setItem(RECENT_KIDS_KEY, JSON.stringify(next));
+        } catch (e) {}
+      }
       const CACHE_NAME = 'today-plan-shell-v1';
       const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
       const DAY_FULL = ['월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '일요일'];
@@ -751,7 +814,7 @@
         kidSubTab: 'plan', // 'plan' | 'profile' | 'diary'
         chartRange: 'weekly',
         parentSubTab: 'approvals', // 'approvals' | 'today' | 'rewards' | 'history'
-        setupKids: ['홍길동'],
+        setupKids: [],
         parentEffectiveDate: todayISO(),
         timer: { running: false, taskId: null, taskTitle: '', secondsLeft: 900, intervalId: null }
       };
@@ -931,10 +994,10 @@
         const tintCls = (cfg.suit === 'default' && cfg.color && cfg.color !== 'white') ? ('mascot-tint-' + cfg.color) : '';
         const auraCls = cfg.suit === 'mecha_hero' ? 'mascot-suit-aura' : '';
         const alt = isCustom3D ? '3D 커스텀 마스코트' : (MASCOT_LABELS[moodKey] || '마스코트');
+        const motionCls = 'mascot-motion-' + (moodKey || 'hello');
         return `
-          <div class="mascot-stage-wrap">
+          <div class="mascot-stage-wrap ${motionCls}">
             <img class="${extraClass} ${tintCls} ${auraCls}" src="${src}" alt="${escapeHtml(alt)}" />
-            
           </div>
         `;
       }
@@ -980,12 +1043,16 @@
       function renderSetup(enterClass) {
         document.getElementById('topbarSub').textContent = '처음 가족 설정';
         const root = document.getElementById('appRoot');
+        const recentNames = getRecentKidNames();
+        if (!ui.setupRoutine) {
+          ui.setupRoutine = { mode: 'weekday_weekend', customDays: [0,1,2,3,4], items: [] };
+        }
         root.innerHTML = `
           <div class="card ${enterClass}">
             <div class="setup-hero">
               <div style="font-size:36px;">📚✨</div>
               <h1>우리 가족 오늘의 플랜 시작하기</h1>
-              <p class="muted">회원가입 없이 아이 이름과 부모님 PIN만 정하면 바로 시작해요.</p>
+              <p class="muted">회원가입 없이 아이 이름, 부모님 PIN, 기본 루틴만 정하면 바로 시작해요.</p>
             </div>
             <form id="setupForm" class="setup-grid" novalidate>
               <div class="card" style="box-shadow:none; background:var(--surface-soft);">
@@ -995,17 +1062,32 @@
                   <input type="text" id="setupKidNameInput" placeholder="예: 홍길동" />
                   <button type="button" class="btn btn-primary" id="setupAddKidBtn" style="white-space:nowrap;">추가</button>
                 </div>
-                <div class="chip-list" id="setupKidChips">
-                  ${ui.setupKids.map((name, idx) => `<span class="kid-chip">${escapeHtml(name)}<button type="button" data-remove-setup-kid="${idx}">×</button></span>`).join('')}
-                </div>
+                <div class="chip-list" id="setupKidChips"></div>
+                ${recentNames.length > 0 ? `
+                  <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border);">
+                    <div class="muted" style="font-size:12px; margin-bottom:6px;">이 기기에서 사용했던 이름 (누르면 입력창에 들어가요)</div>
+                    <div class="chip-list" id="recentKidChips" style="margin-top:0;">
+                      ${recentNames.map(n => `
+                        <span class="kid-chip" style="background:var(--surface-solid); color:var(--text-main); border:1px solid var(--border); cursor:pointer;">
+                          <span data-pick-recent="${escapeHtml(n)}">${escapeHtml(n)}</span>
+                          <button type="button" data-del-recent="${escapeHtml(n)}" title="기록 삭제">×</button>
+                        </span>
+                      `).join('')}
+                    </div>
+                  </div>
+                ` : ''}
               </div>
 
               <div class="card" style="box-shadow:none; background:var(--surface-soft);">
-                <h3 style="margin:0 0 8px; font-size:16px;">2. 부모님 화면 PIN 설정</h3>
-                <p class="muted" style="margin:0 0 12px;">영문·숫자 모두 사용할 수 있어요.</p>
-                <div class="pin-input-wrap">
+                <h3 style="margin:0 0 8px; font-size:16px;">2. 부모님 화면 PIN 설정 (2회 확인)</h3>
+                <p class="muted" style="margin:0 0 12px;">영문·숫자 모두 사용할 수 있어요. 실수 방지를 위해 두 번 입력해 주세요.</p>
+                <div class="pin-input-wrap" style="margin-bottom:8px;">
                   <input type="password" id="setupPinInput" placeholder="부모님 PIN 직접 입력" autocomplete="off" />
                   <button type="button" class="eye-toggle" id="setupPinEyeBtn" aria-label="PIN 보이기/숨기기">👁️</button>
+                </div>
+                <div class="pin-input-wrap">
+                  <input type="password" id="setupPinConfirmInput" placeholder="부모님 PIN 한 번 더 입력" autocomplete="off" />
+                  <button type="button" class="eye-toggle" id="setupPinConfirmEyeBtn" aria-label="PIN 확인 보이기/숨기기">👁️</button>
                 </div>
                 <div class="error-banner" id="setupError"></div>
                 <div style="margin-top:16px;">
@@ -1013,6 +1095,28 @@
                 </div>
               </div>
             </form>
+
+            <div class="card" style="box-shadow:none; background:var(--surface-soft); margin-top:14px;">
+              <h3 style="margin:0 0 6px; font-size:15.5px;">3. 기본 공부 루틴 미리 정하기 (선택 · 여러 요일 한 번에 적용)</h3>
+              <p class="muted" style="margin:0 0 10px;">매일 하나씩 입력할 필요 없이, 기본 과목(예: 한글책, 수학, 영어 워크북)을 정해 두면 선택한 요일에 한꺼번에 채워져요. 나중에 요일별로 수정·추가할 수도 있어요.</p>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <button type="button" class="tab-pill ${ui.setupRoutine.mode === 'weekday_weekend' ? 'active' : ''}" data-routine-mode="weekday_weekend">월~금 평일 한 번에</button>
+                <button type="button" class="tab-pill ${ui.setupRoutine.mode === 'all_week' ? 'active' : ''}" data-routine-mode="all_week">월~일 매일 한 번에</button>
+                <button type="button" class="tab-pill ${ui.setupRoutine.mode === 'weekend' ? 'active' : ''}" data-routine-mode="weekend">토·일 주말 묶기</button>
+                <button type="button" class="tab-pill ${ui.setupRoutine.mode === 'custom' ? 'active' : ''}" data-routine-mode="custom">직접 요일 묶기 (2일/3일 등)</button>
+              </div>
+              <div id="setupRoutineDaysWrap" style="display:${ui.setupRoutine.mode === 'custom' ? 'flex' : 'none'}; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                ${DAYS.map((d, i) => `
+                  <button type="button" class="tab-pill ${ui.setupRoutine.customDays.includes(i) ? 'active' : ''}" data-routine-day="${i}">${d}</button>
+                `).join('')}
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="setupRoutineTitle" placeholder="공부 이름 (예: 한글책 읽기)" style="flex:1; min-width:160px;" />
+                <input type="text" id="setupRoutineBook" placeholder="책/교재 (예: 기적의 한글)" style="flex:1; min-width:140px;" />
+                <button type="button" class="btn btn-primary btn-sm" id="setupAddRoutineBtn">+ 루틴 추가</button>
+              </div>
+              <div class="chip-list" id="setupRoutineChips"></div>
+            </div>
 
             <div class="card" style="box-shadow:none; background:var(--surface-soft); margin-top:14px;">
               <h3 style="margin:0 0 6px; font-size:15px;">🔗 이미 다른 기기에서 만든 가족이 있나요?</h3>
@@ -1026,10 +1130,13 @@
         `;
 
         function renderChips() {
-          document.getElementById('setupKidChips').innerHTML = ui.setupKids.map((name, idx) =>
-            `<span class="kid-chip">${escapeHtml(name)}<button type="button" data-remove-setup-kid="${idx}">×</button></span>`
-          ).join('');
-          document.querySelectorAll('[data-remove-setup-kid]').forEach(btn => {
+          const box = document.getElementById('setupKidChips');
+          box.innerHTML = ui.setupKids.length === 0
+            ? '<span class="muted" style="font-size:12px;">아직 추가된 아이가 없어요. 위 입력창에 이름을 적고 추가를 눌러주세요.</span>'
+            : ui.setupKids.map((name, idx) =>
+                `<span class="kid-chip">${escapeHtml(name)}<button type="button" data-remove-setup-kid="${idx}">×</button></span>`
+              ).join('');
+          box.querySelectorAll('[data-remove-setup-kid]').forEach(btn => {
             btn.addEventListener('click', () => {
               ui.setupKids.splice(Number(btn.getAttribute('data-remove-setup-kid')), 1);
               renderChips();
@@ -1038,21 +1145,79 @@
         }
         renderChips();
 
+        function renderRoutineChips() {
+          const box = document.getElementById('setupRoutineChips');
+          box.innerHTML = ui.setupRoutine.items.map((it, idx) =>
+            `<span class="kid-chip">${escapeHtml(it.title)}${it.book ? ' (' + escapeHtml(it.book) + ')' : ''}<button type="button" data-remove-routine="${idx}">×</button></span>`
+          ).join('');
+          box.querySelectorAll('[data-remove-routine]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              ui.setupRoutine.items.splice(Number(btn.getAttribute('data-remove-routine')), 1);
+              renderRoutineChips();
+            });
+          });
+        }
+        renderRoutineChips();
+
+        document.querySelectorAll('[data-pick-recent]').forEach(el => {
+          el.addEventListener('click', () => {
+            const name = el.getAttribute('data-pick-recent');
+            const inp = document.getElementById('setupKidNameInput');
+            if (inp) { inp.value = name; inp.focus(); }
+          });
+        });
+        document.querySelectorAll('[data-del-recent]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            removeRecentKidName(btn.getAttribute('data-del-recent'));
+            renderSetup('');
+          });
+        });
+
+        document.querySelectorAll('[data-routine-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.setupRoutine.mode = btn.getAttribute('data-routine-mode');
+            renderSetup('');
+          });
+        });
+        document.querySelectorAll('[data-routine-day]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = Number(btn.getAttribute('data-routine-day'));
+            const idx = ui.setupRoutine.customDays.indexOf(d);
+            if (idx >= 0) ui.setupRoutine.customDays.splice(idx, 1);
+            else ui.setupRoutine.customDays.push(d);
+            renderSetup('');
+          });
+        });
+        document.getElementById('setupAddRoutineBtn').addEventListener('click', () => {
+          const tInp = document.getElementById('setupRoutineTitle');
+          const bInp = document.getElementById('setupRoutineBook');
+          const title = tInp.value.trim();
+          if (!title) { showToast('공부 이름을 입력해 주세요.'); return; }
+          ui.setupRoutine.items.push({ title, book: bInp.value.trim() });
+          tInp.value = ''; bInp.value = '';
+          renderRoutineChips();
+        });
+
         document.getElementById('setupAddKidBtn').addEventListener('click', () => {
           const inp = document.getElementById('setupKidNameInput');
           const val = inp.value.trim();
           if (!val) { showToast('아이 이름을 입력해 주세요.'); return; }
-          ui.setupKids.push(val);
+          if (!ui.setupKids.includes(val)) ui.setupKids.push(val);
           inp.value = '';
           renderChips();
         });
 
-        document.getElementById('setupPinEyeBtn').addEventListener('click', () => {
-          const pinInp = document.getElementById('setupPinInput');
-          const eyeBtn = document.getElementById('setupPinEyeBtn');
-          if (pinInp.type === 'password') { pinInp.type = 'text'; eyeBtn.textContent = '🙈'; }
-          else { pinInp.type = 'password'; eyeBtn.textContent = '👁️'; }
-        });
+        function bindEye(btnId, inpId) {
+          document.getElementById(btnId).addEventListener('click', () => {
+            const pinInp = document.getElementById(inpId);
+            const eyeBtn = document.getElementById(btnId);
+            if (pinInp.type === 'password') { pinInp.type = 'text'; eyeBtn.textContent = '🙈'; }
+            else { pinInp.type = 'password'; eyeBtn.textContent = '👁️'; }
+          });
+        }
+        bindEye('setupPinEyeBtn', 'setupPinInput');
+        bindEye('setupPinConfirmEyeBtn', 'setupPinConfirmInput');
 
         document.getElementById('setupForm').addEventListener('submit', async (e) => {
           e.preventDefault();
@@ -1060,13 +1225,36 @@
           const pendingName = document.getElementById('setupKidNameInput').value.trim();
           if (pendingName && !ui.setupKids.includes(pendingName)) ui.setupKids.push(pendingName);
           const pin = document.getElementById('setupPinInput').value.trim();
+          const pinConfirm = document.getElementById('setupPinConfirmInput').value.trim();
           if (ui.setupKids.length === 0) { errBox.textContent = '아이를 최소 1명 이상 등록해 주세요.'; errBox.classList.add('visible'); return; }
           if (!pin) { errBox.textContent = '부모님 PIN을 입력해 주세요.'; errBox.classList.add('visible'); return; }
+          if (pin !== pinConfirm) { errBox.textContent = '두 번 입력한 부모님 PIN이 서로 달라요. 다시 확인해 주세요.'; errBox.classList.add('visible'); return; }
+
+          const pendingRTitle = document.getElementById('setupRoutineTitle').value.trim();
+          if (pendingRTitle) ui.setupRoutine.items.push({ title: pendingRTitle, book: document.getElementById('setupRoutineBook').value.trim() });
+
+          let targetDays = [0,1,2,3,4];
+          if (ui.setupRoutine.mode === 'all_week') targetDays = [0,1,2,3,4,5,6];
+          else if (ui.setupRoutine.mode === 'weekend') targetDays = [5,6];
+          else if (ui.setupRoutine.mode === 'custom') targetDays = ui.setupRoutine.customDays.slice();
+
           state.initialized = true;
           state.familyId = state.familyId || ('fam_' + Math.random().toString(36).slice(2, 10));
           state.parentPin = pin;
           state.parentPinHash = await hashPin(pin);
-          state.kids = ui.setupKids.map(name => createDefaultKid(name));
+          state.kids = ui.setupKids.map(name => {
+            const k = createDefaultKid(name);
+            targetDays.forEach(dIdx => {
+              ui.setupRoutine.items.forEach(rit => {
+                k.plans[dIdx].push({
+                  id: uid('task'), title: rit.title, book: rit.book,
+                  prevPage: 0, lastPage: '', approvalStatus: 'approved', checkStatus: 'todo', parentNote: '', createdBy: 'parent'
+                });
+              });
+            });
+            return k;
+          });
+          saveRecentKidNames(ui.setupKids);
           state.notifications = [];
           safeWriteState(state);
           if (fbDb && state.familyId) {
@@ -1610,10 +1798,42 @@
       /* ---------------- KID DIARY SECTION ---------------- */
       function renderKidDiarySection(kid) {
         const diaries = kid.diaries || [];
+        const hasLock = Boolean(kid.diaryPinHash);
+        const unlocked = !hasLock || (ui.unlockedDiaries && ui.unlockedDiaries[kid.id]);
+
+        if (!unlocked) {
+          return `
+            <div class="card" style="background:var(--surface-soft); box-shadow:none; text-align:center; padding:28px 18px;">
+              <div style="font-size:34px; margin-bottom:8px;">🔒</div>
+              <h3 style="margin:0 0 6px; font-size:17px;">비밀 한 줄 일기</h3>
+              <p class="muted" style="margin:0 0 14px;">부모님도 볼 수 없는 나만의 일기장이에요. 일기 암호를 입력해 열어보세요.</p>
+              <form id="diaryUnlockForm" style="max-width:300px; margin:0 auto; display:flex; gap:8px;">
+                <input type="password" id="diaryUnlockInput" placeholder="일기 암호 입력" autocomplete="off" />
+                <button type="submit" class="btn btn-primary" style="white-space:nowrap;">열기</button>
+              </form>
+            </div>
+          `;
+        }
+
         return `
           <div class="card" style="background:var(--surface-soft); box-shadow:none; margin-bottom:16px;">
-            <h3 style="margin:0 0 8px; font-size:16px;">✏️ 오늘의 한 줄 일기</h3>
-            <p class="muted" style="margin:0 0 10px;">오늘 무엇을 했는지, 어떤 점이 재밌었는지 간단히 적어보세요!</p>
+            <div class="section-header" style="margin-bottom:8px;">
+              <div>
+                <h3 style="margin:0; font-size:16px;">✏️ 오늘의 한 줄 일기</h3>
+                <span class="muted">부모님 화면에는 보이지 않는 나만의 비밀 일기예요.</span>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-sm" id="toggleDiaryLockSetBtn">${hasLock ? '🔐 암호 변경/해제' : '🔒 일기 암호 설정'}</button>
+                ${hasLock ? `<button type="button" class="btn btn-sm btn-yellow" id="lockDiaryNowBtn">잠그기</button>` : ''}
+              </div>
+            </div>
+            <div id="diaryLockSetupBox" style="display:none; padding:10px; border-radius:12px; background:var(--surface-solid); border:1px solid var(--border); margin-bottom:10px;">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="password" id="newDiaryPinInput" placeholder="새 일기 암호 입력" style="flex:1; min-width:140px;" autocomplete="off" />
+                <button type="button" class="btn btn-primary btn-sm" id="saveDiaryPinBtn">암호 저장</button>
+                ${hasLock ? `<button type="button" class="btn btn-danger btn-sm" id="clearDiaryPinBtn">암호 해제</button>` : ''}
+              </div>
+            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
               <select id="diaryMoodSelect" style="width:auto;">
                 <option value="😄 신남">😄 신남</option>
@@ -1621,7 +1841,7 @@
                 <option value="🤔 집중함">🤔 집중함</option>
                 <option value="😴 조금 피곤함">😴 조금 피곤함</option>
               </select>
-              <input type="text" id="diaryTextInput" placeholder="예: 오늘 한글책 10쪽 읽고 엄마한테 칭찬받아서 기분 좋았다!" style="flex:1; min-width:200px;" />
+              <input type="text" id="diaryTextInput" placeholder="예: 오늘 한글책 10쪽 읽어서 뿌듯했다!" style="flex:1; min-width:200px;" />
               <button type="button" class="btn btn-primary" id="saveDiaryBtn">일기 저장</button>
             </div>
           </div>
@@ -1638,6 +1858,60 @@
       }
 
       function bindKidDiaryEvents(kid) {
+        if (!ui.unlockedDiaries) ui.unlockedDiaries = {};
+        const unlockForm = document.getElementById('diaryUnlockForm');
+        if (unlockForm) {
+          unlockForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const entered = document.getElementById('diaryUnlockInput').value.trim();
+            if (!entered) { showToast('암호를 입력해 주세요.'); return; }
+            const h = await hashPin(entered);
+            if (h === kid.diaryPinHash) {
+              ui.unlockedDiaries[kid.id] = true;
+              render();
+            } else {
+              showToast('일기 암호가 맞지 않아요.');
+            }
+          });
+          return;
+        }
+
+        const lockSetBtn = document.getElementById('toggleDiaryLockSetBtn');
+        if (lockSetBtn) {
+          lockSetBtn.addEventListener('click', () => {
+            const box = document.getElementById('diaryLockSetupBox');
+            box.style.display = box.style.display === 'none' ? 'block' : 'none';
+          });
+        }
+        const savePinBtn = document.getElementById('saveDiaryPinBtn');
+        if (savePinBtn) {
+          savePinBtn.addEventListener('click', async () => {
+            const pin = document.getElementById('newDiaryPinInput').value.trim();
+            if (!pin) { showToast('새 일기 암호를 입력해 주세요.'); return; }
+            kid.diaryPinHash = await hashPin(pin);
+            ui.unlockedDiaries[kid.id] = true;
+            safeWriteState(state);
+            showToast('비밀 일기 암호를 설정했어요!');
+            render();
+          });
+        }
+        const clearPinBtn = document.getElementById('clearDiaryPinBtn');
+        if (clearPinBtn) {
+          clearPinBtn.addEventListener('click', () => {
+            kid.diaryPinHash = '';
+            safeWriteState(state);
+            showToast('일기 암호를 해제했어요.');
+            render();
+          });
+        }
+        const lockNowBtn = document.getElementById('lockDiaryNowBtn');
+        if (lockNowBtn) {
+          lockNowBtn.addEventListener('click', () => {
+            ui.unlockedDiaries[kid.id] = false;
+            render();
+          });
+        }
+
         document.getElementById('saveDiaryBtn').addEventListener('click', () => {
           const mood = document.getElementById('diaryMoodSelect').value;
           const text = document.getElementById('diaryTextInput').value.trim();
@@ -1645,8 +1919,7 @@
           if (!kid.diaries) kid.diaries = [];
           kid.diaries.unshift({ id: uid('dry'), date: todayISO(), mood, text });
           safeWriteState(state);
-          pushNotification('parent', `${kid.name}의 새 한 줄 일기`, text);
-          showToast('오늘의 한 줄 일기를 저장했어요!');
+          showToast('오늘의 비밀 한 줄 일기를 저장했어요!');
           render();
         });
       }
@@ -2158,22 +2431,38 @@
         prev.style.display = 'none';
         fb.style.display = 'none';
         vid.style.display = 'block';
+        vid.setAttribute('playsinline', '');
+        vid.setAttribute('autoplay', '');
+        vid.muted = true;
         document.getElementById('cameraCaptureControls').style.display = 'flex';
         document.getElementById('cameraConfirmControls').style.display = 'none';
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           vid.style.display = 'none';
+          fb.innerHTML = '이 브라우저에서는 실시간 웹캠 미리보기를 지원하지 않아요.<br/>아래 <strong>📷 기본 카메라</strong> 또는 <strong>🖼️ 갤러리</strong> 버튼을 눌러주세요!';
           fb.style.display = 'block';
           return;
         }
         try {
-          const stream = await navigator.mediaDevices.getUserMedia({
-            video: { facingMode: camState.facingMode, width: { ideal: 960 }, height: { ideal: 720 } },
-            audio: false
-          });
+          let stream;
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({
+              video: { facingMode: { ideal: camState.facingMode } },
+              audio: false
+            });
+          } catch (firstErr) {
+            stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          }
           camState.stream = stream;
           vid.srcObject = stream;
+          await vid.play().catch(() => {});
         } catch (err) {
           vid.style.display = 'none';
+          const reason = err && err.name === 'NotAllowedError'
+            ? '브라우저 주소창 왼쪽 자물쇠(⚙️)에서 <strong>카메라 허용</strong>을 켜고 <strong>🔌 재연결</strong>을 눌러주세요.'
+            : (err && err.name === 'NotFoundError'
+              ? '연결된 카메라를 찾지 못했어요.'
+              : '실시간 카메라 연결에 실패했어요 (' + (err && err.name ? err.name : '권한/보안 확인') + ').');
+          fb.innerHTML = reason + '<br/>또는 아래 <strong>📷 기본 카메라</strong> 버튼을 바로 사용할 수 있어요!';
           fb.style.display = 'block';
         }
       }
@@ -2229,7 +2518,7 @@
         if (!vid.videoWidth || !vid.videoHeight) { showToast('카메라가 준비 중이거나 연결되지 않았어요.'); return; }
         showCapturedPhoto(compressImageToDataUrl(vid, vid.videoWidth, vid.videoHeight));
       });
-      document.getElementById('cameraFileInput').addEventListener('change', (e) => {
+      function handleCameraFilePick(e) {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
@@ -2240,7 +2529,10 @@
         };
         reader.readAsDataURL(file);
         e.target.value = '';
-      });
+      }
+      document.getElementById('cameraNativeInput').addEventListener('change', handleCameraFilePick);
+      document.getElementById('cameraGalleryInput').addEventListener('change', handleCameraFilePick);
+      document.getElementById('cameraRetryBtn').addEventListener('click', startCameraStream);
       document.getElementById('cameraRetakeBtn').addEventListener('click', () => {
         camState.capturedDataUrl = '';
         startCameraStream();
@@ -2279,7 +2571,25 @@
       });
       document.getElementById('notifToggleBtn').addEventListener('click', () => { renderNotifModal(); document.getElementById('notifModal').classList.add('open'); });
       document.getElementById('closeNotifBtn').addEventListener('click', () => document.getElementById('notifModal').classList.remove('open'));
-      document.getElementById('markAllNotifReadBtn').addEventListener('click', () => { state.notifications.forEach(n => { n.read = true; }); safeWriteState(state); updateNotifBadge(); renderNotifModal(); });
+      document.getElementById('markAllNotifReadBtn').addEventListener('click', () => {
+        state.notifications = [];
+        safeWriteState(state);
+        updateNotifBadge();
+        document.getElementById('notifModal').classList.remove('open');
+        showToast('모든 알림을 비웠어요.');
+      });
+
+      document.getElementById('logoutBtn').addEventListener('click', async () => {
+        if (!state.initialized) { showToast('현재 로그인된 가족이 없어요.'); return; }
+        saveRecentKidNames((state.kids || []).map(k => k.name));
+        if (fbUnsub) { try { fbUnsub(); } catch (e) {} fbUnsub = null; }
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        state = { initialized: false, familyId: '', theme: state.theme || 'light', parentPin: '', parentPinHash: '', kids: [], notifications: [] };
+        ui.setupKids = []; ui.view = 'setup'; ui.activeKidId = null; ui.lastRenderedView = null; ui.unlockedDiaries = {};
+        updateNotifBadge();
+        showToast('로그아웃되었어요. 저장된 이름으로 다시 시작하거나 새 가족을 만들 수 있어요.');
+        render();
+      });
 
       document.getElementById('resetAppDataBtn').addEventListener('click', () => document.getElementById('resetModal').classList.add('open'));
       document.getElementById('resetCancelBtn').addEventListener('click', () => document.getElementById('resetModal').classList.remove('open'));
@@ -2287,7 +2597,7 @@
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         try { if ('caches' in window) await caches.delete(CACHE_NAME); } catch (e) {}
         state = { initialized: false, theme: state.theme || 'light', parentPin: '', kids: [], notifications: [] };
-        ui.setupKids = ['홍길동']; ui.view = 'setup'; ui.lastRenderedView = null;
+        ui.setupKids = []; ui.view = 'setup'; ui.lastRenderedView = null;
         document.getElementById('resetModal').classList.remove('open');
         updateNotifBadge(); showToast('오늘의 플랜 데이터를 초기화했어요.'); render();
       });
