@@ -368,6 +368,35 @@
       font-weight: 700;
       box-shadow: var(--shadow-sm);
     }
+    .camera-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 16px;
+      overflow: hidden;
+      background: #0f172a;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border);
+    }
+    .camera-stage video,
+    .camera-stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .proof-thumb {
+      width: 68px;
+      height: 52px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      background: #0f172a;
+    }
+    .proof-thumb:hover { transform: scale(1.05); }
   </style>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -445,6 +474,53 @@
         <button type="button" class="btn" id="resetCancelBtn">취소</button>
         <button type="button" class="btn btn-danger" id="resetConfirmBtn">초기화하기</button>
       </div>
+    </div>
+  </div>
+
+    <!-- Camera Capture Modal -->
+  <div class="modal-backdrop" id="cameraModal">
+    <div class="modal-card" style="max-width:480px;">
+      <div class="section-header" style="margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0; font-size:17px;">📷 공부 인증 사진 찍기</h3>
+          <span class="muted" id="cameraTargetLabel">오늘 한 공부를 찍어서 부모님께 보내요!</span>
+        </div>
+        <button type="button" class="btn btn-sm" id="cameraCloseBtn">닫기</button>
+      </div>
+      <div class="camera-stage" id="cameraStage">
+        <video id="cameraVideo" autoplay playsinline muted></video>
+        <img id="cameraPreviewImg" alt="찍은 사진 미리보기" style="display:none;" />
+        <div id="cameraFallbackMsg" class="muted" style="display:none; padding:20px; text-align:center; color:#cbd5e1;">
+          카메라 권한이 없거나 연결되지 않았어요.<br/>아래 <strong>사진 선택/촬영</strong> 버튼을 이용해 주세요!
+        </div>
+      </div>
+      <canvas id="cameraCanvas" style="display:none;"></canvas>
+      <div id="cameraCaptureControls" style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button type="button" class="btn btn-primary" id="cameraSnapBtn" style="flex:1;">📸 사진 찍기</button>
+        <button type="button" class="btn" id="cameraFlipBtn" title="전면/후면 전환">🔄 전환</button>
+        <label class="btn" style="cursor:pointer;">
+          📁 파일/기본카메라
+          <input type="file" id="cameraFileInput" accept="image/*" capture="environment" style="display:none;" />
+        </label>
+      </div>
+      <div id="cameraConfirmControls" style="display:none; margin-top:12px;">
+        <input type="text" id="cameraMemoInput" placeholder="부모님께 남길 한마디 (예: 수학 2장 다 풀었어요!)" style="margin-bottom:10px;" />
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" id="cameraRetakeBtn" style="flex:1;">다시 찍기</button>
+          <button type="button" class="btn btn-green" id="cameraSendBtn" style="flex:2;">💌 부모님께 인증 보내기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-size Photo Viewer Modal -->
+  <div class="modal-backdrop" id="photoViewerModal">
+    <div class="modal-card" style="max-width:560px; text-align:center;">
+      <div class="section-header" style="margin-bottom:10px;">
+        <h3 style="margin:0; font-size:16px;" id="photoViewerTitle">📷 공부 인증 사진</h3>
+        <button type="button" class="btn btn-sm" id="photoViewerCloseBtn">닫기</button>
+      </div>
+      <img id="photoViewerImg" alt="인증 사진" style="max-width:100%; max-height:65vh; border-radius:14px; border:1px solid var(--border);" />
     </div>
   </div>
 
@@ -658,12 +734,19 @@
         setTimeout(() => { el.remove(); }, 3200);
       }
 
-      function pushNotification(targetRole, title, body) {
+      function pushNotification(targetRole, title, body, photo) {
         state.notifications.unshift({
-          id: uid('ntf'), targetRole, title, body, read: false,
+          id: uid('ntf'), targetRole, title, body, photo: photo || '', read: false,
           createdAt: new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' })
         });
         if (state.notifications.length > 40) state.notifications.length = 40;
+        let photoCount = 0;
+        state.notifications.forEach(n => {
+          if (n.photo) {
+            photoCount += 1;
+            if (photoCount > 12) n.photo = '';
+          }
+        });
         safeWriteState(state);
         updateNotifBadge();
         updateKidTopMascot();
@@ -1065,6 +1148,7 @@
                 : hasPendingChange
                   ? `<span class="status-pill status-draft">변경 요청 대기 중</span>`
                   : `<button type="button" class="btn btn-sm" id="requestPlanChangeBtn">계획 변경 요청</button>`}
+              <button type="button" class="btn btn-yellow btn-sm" id="kidCameraProofBtn">📷 카메라 인증</button>
               <button type="button" class="btn btn-primary btn-sm" id="kidAddRowBtn">+ 할 일 행 추가</button>
             </div>
           </div>
@@ -1108,10 +1192,12 @@
                       </td>
                       <td>
                         ${statusHtml}
+                        ${item.proofPhoto ? `<div style="margin-top:5px;"><img class="proof-thumb" src="${item.proofPhoto}" data-view-photo="${item.proofPhoto}" data-photo-title="${escapeHtml(item.title || '공부 인증')}" alt="인증 사진" /></div>` : ''}
                         ${item.parentNote ? `<div style="font-size:11.5px; color:var(--primary); font-weight:700; margin-top:4px;">💌 ${escapeHtml(item.parentNote)}</div>` : ''}
                       </td>
                       <td>
                         <div style="display:flex; gap:4px;">
+                          <button type="button" class="btn btn-sm" data-open-camera="${item.id}" title="카메라로 공부 인증">📷</button>
                           <button type="button" class="btn btn-sm" data-start-timer="${item.id}" title="15분 집중 타이머">⏱️</button>
                           <button type="button" class="btn btn-sm btn-danger" data-delete-item="${item.id}">삭제</button>
                         </div>
@@ -1207,6 +1293,14 @@
           });
         });
 
+        const hdrCamBtn = document.getElementById('kidCameraProofBtn');
+        if (hdrCamBtn) hdrCamBtn.addEventListener('click', () => openCameraModal(kid, dayIdx, null));
+        document.querySelectorAll('[data-open-camera]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const item = (kid.plans[dayIdx] || []).find(t => t.id === btn.getAttribute('data-open-camera'));
+            openCameraModal(kid, dayIdx, item || null);
+          });
+        });
         document.querySelectorAll('[data-start-timer]').forEach(btn => {
           btn.addEventListener('click', () => {
             const item = (kid.plans[dayIdx] || []).find(t => t.id === btn.getAttribute('data-start-timer'));
@@ -1473,6 +1567,7 @@
               <div style="flex:1; min-width:200px;">
                 <span class="status-pill status-kid">${escapeHtml(kid.name)} · ${DAY_FULL[dayIdx]}</span>
                 <div style="font-weight:800; margin-top:4px;">${escapeHtml(item.title)} ${item.book ? `(${escapeHtml(item.book)})` : ''}</div>
+                ${item.proofPhoto ? `<div style="margin-top:6px; display:flex; align-items:center; gap:8px;"><img class="proof-thumb" src="${item.proofPhoto}" data-view-photo="${item.proofPhoto}" data-photo-title="${escapeHtml(kid.name + ' · ' + (item.title || '공부 인증'))}" alt="인증 사진" /><span class="muted">사진을 누르면 크게 볼 수 있어요</span></div>` : ''}
                 <input type="text" style="margin-top:6px; padding:6px 10px; font-size:12.5px;" data-praise-note="${kid.id}:${dayIdx}:${item.id}" placeholder="💌 칭찬 스티커 한마디 (예: 오늘 집중력 최고!)" />
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
@@ -1862,8 +1957,157 @@
         const body = document.getElementById('notifListBody');
         body.innerHTML = state.notifications.length === 0
           ? '<p class="muted" style="text-align:center; padding:24px 0;">새 알림이 없어요.</p>'
-          : state.notifications.map(n => `<div style="padding:10px 12px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px; background:${n.read ? 'var(--surface-solid)' : 'var(--primary-soft)'};"><div style="display:flex; justify-content:space-between; font-size:13px; font-weight:800;"><span>${escapeHtml(n.title)}</span><span class="muted">${escapeHtml(n.createdAt)}</span></div><div class="muted" style="margin-top:3px;">${escapeHtml(n.body)}</div></div>`).join('');
+          : state.notifications.map(n => `
+            <div style="padding:10px 12px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px; background:${n.read ? 'var(--surface-solid)' : 'var(--primary-soft)'};">
+              <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:800;">
+                <span>${escapeHtml(n.title)}</span>
+                <span class="muted">${escapeHtml(n.createdAt)}</span>
+              </div>
+              <div class="muted" style="margin-top:3px;">${escapeHtml(n.body)}</div>
+              ${n.photo ? `<div style="margin-top:8px;"><img class="proof-thumb" style="width:96px; height:72px;" src="${n.photo}" data-view-photo="${n.photo}" data-photo-title="${escapeHtml(n.title)}" alt="인증 사진" /></div>` : ''}
+            </div>
+          `).join('');
       }
+
+      /* ---------------- CAMERA & PHOTO VIEWER ---------------- */
+      let camState = { stream: null, facingMode: 'environment', capturedDataUrl: '', kid: null, dayIdx: 0, item: null };
+
+      function stopCameraStream() {
+        if (camState.stream) {
+          camState.stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+          camState.stream = null;
+        }
+        const vid = document.getElementById('cameraVideo');
+        if (vid) vid.srcObject = null;
+      }
+
+      async function startCameraStream() {
+        stopCameraStream();
+        const vid = document.getElementById('cameraVideo');
+        const prev = document.getElementById('cameraPreviewImg');
+        const fb = document.getElementById('cameraFallbackMsg');
+        prev.style.display = 'none';
+        fb.style.display = 'none';
+        vid.style.display = 'block';
+        document.getElementById('cameraCaptureControls').style.display = 'flex';
+        document.getElementById('cameraConfirmControls').style.display = 'none';
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          vid.style.display = 'none';
+          fb.style.display = 'block';
+          return;
+        }
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: camState.facingMode, width: { ideal: 960 }, height: { ideal: 720 } },
+            audio: false
+          });
+          camState.stream = stream;
+          vid.srcObject = stream;
+        } catch (err) {
+          vid.style.display = 'none';
+          fb.style.display = 'block';
+        }
+      }
+
+      function compressImageToDataUrl(sourceEl, srcW, srcH) {
+        const maxSide = 640;
+        const scale = Math.min(1, maxSide / Math.max(srcW, srcH));
+        const w = Math.max(1, Math.round(srcW * scale));
+        const h = Math.max(1, Math.round(srcH * scale));
+        const canvas = document.getElementById('cameraCanvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(sourceEl, 0, 0, w, h);
+        return canvas.toDataURL('image/jpeg', 0.65);
+      }
+
+      function showCapturedPhoto(dataUrl) {
+        camState.capturedDataUrl = dataUrl;
+        stopCameraStream();
+        document.getElementById('cameraVideo').style.display = 'none';
+        document.getElementById('cameraFallbackMsg').style.display = 'none';
+        const prev = document.getElementById('cameraPreviewImg');
+        prev.src = dataUrl;
+        prev.style.display = 'block';
+        document.getElementById('cameraCaptureControls').style.display = 'none';
+        document.getElementById('cameraConfirmControls').style.display = 'block';
+      }
+
+      function openCameraModal(kid, dayIdx, item) {
+        camState.kid = kid;
+        camState.dayIdx = dayIdx;
+        camState.item = item;
+        camState.capturedDataUrl = '';
+        document.getElementById('cameraMemoInput').value = '';
+        document.getElementById('cameraTargetLabel').textContent = item && item.title
+          ? `"${item.title}" 인증 사진을 찍어 부모님께 보내요!`
+          : `${kid.name}의 공부 인증 사진을 찍어 부모님께 보내요!`;
+        document.getElementById('cameraModal').classList.add('open');
+        startCameraStream();
+      }
+
+      document.getElementById('cameraCloseBtn').addEventListener('click', () => {
+        stopCameraStream();
+        document.getElementById('cameraModal').classList.remove('open');
+      });
+      document.getElementById('cameraFlipBtn').addEventListener('click', () => {
+        camState.facingMode = camState.facingMode === 'environment' ? 'user' : 'environment';
+        startCameraStream();
+      });
+      document.getElementById('cameraSnapBtn').addEventListener('click', () => {
+        const vid = document.getElementById('cameraVideo');
+        if (!vid.videoWidth || !vid.videoHeight) { showToast('카메라가 준비 중이거나 연결되지 않았어요.'); return; }
+        showCapturedPhoto(compressImageToDataUrl(vid, vid.videoWidth, vid.videoHeight));
+      });
+      document.getElementById('cameraFileInput').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => showCapturedPhoto(compressImageToDataUrl(img, img.width, img.height));
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+      document.getElementById('cameraRetakeBtn').addEventListener('click', () => {
+        camState.capturedDataUrl = '';
+        startCameraStream();
+      });
+      document.getElementById('cameraSendBtn').addEventListener('click', () => {
+        if (!camState.capturedDataUrl || !camState.kid) return;
+        const memo = document.getElementById('cameraMemoInput').value.trim();
+        const kid = camState.kid;
+        const item = camState.item;
+        if (item) {
+          item.proofPhoto = camState.capturedDataUrl;
+          if (item.checkStatus === 'todo' || item.checkStatus === 'redo') {
+            item.checkStatus = 'kid_checked';
+          }
+          recordKidDailyRate(kid, camState.dayIdx);
+        }
+        const taskLabel = item && item.title ? `"${item.title}" ` : '';
+        const bodyMsg = memo ? `${taskLabel}인증 사진 · ${memo}` : `${taskLabel}공부 인증 사진을 보냈어요!`;
+        pushNotification('parent', `📷 ${kid.name}의 공부 인증!`, bodyMsg, camState.capturedDataUrl);
+        stopCameraStream();
+        document.getElementById('cameraModal').classList.remove('open');
+        showToast('부모님께 인증 사진과 알림을 보냈어요!');
+        render();
+      });
+
+      // Delegated photo viewer click (works in tables, approvals, and notifications)
+      document.addEventListener('click', (e) => {
+        const img = e.target.closest('[data-view-photo]');
+        if (!img) return;
+        document.getElementById('photoViewerImg').src = img.getAttribute('data-view-photo');
+        document.getElementById('photoViewerTitle').textContent = '📷 ' + (img.getAttribute('data-photo-title') || '공부 인증 사진');
+        document.getElementById('photoViewerModal').classList.add('open');
+      });
+      document.getElementById('photoViewerCloseBtn').addEventListener('click', () => {
+        document.getElementById('photoViewerModal').classList.remove('open');
+      });
       document.getElementById('notifToggleBtn').addEventListener('click', () => { renderNotifModal(); document.getElementById('notifModal').classList.add('open'); });
       document.getElementById('closeNotifBtn').addEventListener('click', () => document.getElementById('notifModal').classList.remove('open'));
       document.getElementById('markAllNotifReadBtn').addEventListener('click', () => { state.notifications.forEach(n => { n.read = true; }); safeWriteState(state); updateNotifBadge(); renderNotifModal(); });
