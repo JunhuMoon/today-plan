@@ -767,6 +767,17 @@
           fbDb = firebase.firestore();
           const cred = await fbAuth.signInAnonymously();
           fbUid = cred.user.uid;
+          (state.kids || []).forEach(async (k) => {
+            if (!k.socialCode) k.socialCode = 'FR' + Math.random().toString(36).slice(2, 7).toUpperCase();
+            try {
+              await fbDb.collection('publicProfiles').doc(k.socialCode).set({
+                code: k.socialCode,
+                name: k.name,
+                crowns: k.crowns || 0,
+                updatedAt: Date.now()
+              }, { merge: true });
+            } catch (pe) {}
+          });
           updateCloudBadge('☁️ 가족 클라우드 연결됨', true);
           if (state.initialized && state.familyId) {
             await pushFamilyToCloud();
@@ -1934,6 +1945,34 @@
             </div>
 
             <div class="card" style="background:var(--surface-soft); box-shadow:none;">
+              <div class="section-header" style="margin-bottom:8px;">
+                <div>
+                  <h3 style="margin:0; font-size:15.5px;">👥 친구 추가 · 팔로우 / 팔로잉</h3>
+                  <span class="muted">비밀 일기와 집안 계획은 절대 공유되지 않고, 닉네임·마스코트·왕관만 보이며 서로 응원할 수 있어요!</span>
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                <span class="status-pill status-draft">내 친구 코드: <strong>${escapeHtml(kid.socialCode || (() => { kid.socialCode = 'FR' + Math.random().toString(36).slice(2, 7).toUpperCase(); return kid.socialCode; })())}</strong></span>
+                <span class="muted">팔로잉 <strong>${(kid.following || []).length}</strong> · 팔로워 <strong>${(kid.followers || []).length}</strong></span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <input type="text" id="followCodeInput" placeholder="친구 코드 입력 (예: FR7K2P)" style="flex:1; min-width:170px;" />
+                <button type="button" class="btn btn-primary btn-sm" id="followFriendBtn">+ 팔로우하기</button>
+              </div>
+              ${(kid.following || []).length > 0 ? `
+                <div class="chip-list" style="margin-top:4px;">
+                  ${(kid.following || []).map(fr => `
+                    <span class="kid-chip" style="background:var(--surface-solid); color:var(--text-main); border:1px solid var(--border);">
+                      <span>${escapeHtml(fr.name)} (👑${fr.crowns || 0})</span>
+                      <button type="button" data-cheer-friend="${escapeHtml(fr.code)}" title="응원 보내기">👏</button>
+                      <button type="button" data-unfollow-friend="${escapeHtml(fr.code)}" title="언팔로우">×</button>
+                    </span>
+                  `).join('')}
+                </div>
+              ` : '<p class="muted" style="margin:0;">아직 팔로우한 친구가 없어요. 친구 코드를 입력해 추가해 보세요!</p>'}
+            </div>
+
+            <div class="card" style="background:var(--surface-soft); box-shadow:none;">
               <div class="section-header" style="margin-bottom:6px;">
                 <h3 style="margin:0; font-size:15.5px;">🔗 일회용 가족 초대 코드</h3>
                 <button type="button" class="btn btn-primary btn-sm" id="genInviteCodeBtn">초대 코드 만들기</button>
@@ -2008,6 +2047,60 @@
             }
           });
         });
+        const followBtn = document.getElementById('followFriendBtn');
+        if (followBtn) {
+          followBtn.addEventListener('click', async () => {
+            const code = (document.getElementById('followCodeInput').value || '').trim().toUpperCase();
+            if (!code) { showToast('친구 코드를 입력해 주세요.'); return; }
+            if (code === kid.socialCode) { showToast('내 코드는 팔로우할 수 없어요.'); return; }
+            if (!kid.following) kid.following = [];
+            if (kid.following.some(f => f.code === code)) { showToast('이미 팔로우한 친구예요!'); return; }
+
+            // Check same-family kids first, then Firestore publicProfiles
+            let target = state.kids.find(k => k.socialCode === code);
+            let friendObj = target ? { code, name: target.name, crowns: target.crowns || 0 } : null;
+            if (target) {
+              if (!target.followers) target.followers = [];
+              if (!target.followers.some(f => f.code === kid.socialCode)) {
+                target.followers.push({ code: kid.socialCode, name: kid.name });
+              }
+            } else if (fbDb) {
+              try {
+                const snap = await fbDb.collection('publicProfiles').doc(code).get();
+                if (snap.exists) {
+                  const d = snap.data();
+                  friendObj = { code, name: d.name || '친구', crowns: d.crowns || 0 };
+                  await fbDb.collection('publicProfiles').doc(code).update({
+                    followerCodes: firebase.firestore.FieldValue.arrayUnion(kid.socialCode)
+                  }).catch(() => {});
+                }
+              } catch (e) {}
+            }
+            if (!friendObj) {
+              showToast('해당 친구 코드를 찾지 못했어요. (다른 기기 친구는 Firestore publicProfiles 규칙 허용 필요)');
+              return;
+            }
+            kid.following.push(friendObj);
+            safeWriteState(state);
+            showToast(`${friendObj.name} 친구를 팔로우했어요!`);
+            render();
+          });
+        }
+        document.querySelectorAll('[data-cheer-friend]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = btn.getAttribute('data-cheer-friend');
+            const fr = (kid.following || []).find(f => f.code === c);
+            if (fr) showToast(`👏 ${fr.name} 친구에게 오늘의 응원을 보냈어요!`);
+          });
+        });
+        document.querySelectorAll('[data-unfollow-friend]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const c = btn.getAttribute('data-unfollow-friend');
+            kid.following = (kid.following || []).filter(f => f.code !== c);
+            safeWriteState(state);
+            render();
+          });
+        });
         document.getElementById('genInviteCodeBtn').addEventListener('click', () => {
           kid.inviteCode = Math.random().toString(36).slice(2, 8).toUpperCase();
           kid.inviteUsed = false;
@@ -2018,16 +2111,30 @@
       }
 
       /* ---------------- KID DIARY SECTION ---------------- */
+      const DIARY_MOODS = [
+        '😄 신남', '😊 뿌듯함', '🤔 집중함', '😴 조금 피곤함', '🥰 행복함',
+        '🤩 설렘', '🙏 감사함', '😌 평온함', '😎 자신감', '🧐 호기심',
+        '✨ 기대됨', '🌿 상쾌함', '💪 씩씩함', '🥹 감동함', '🤣 웃김',
+        '😲 놀람', '😕 아쉬움', '😢 속상함', '😤 답답함', '🥱 심심함',
+        '😑 귀찮음', '😟 걱정됨', '😬 긴장됨', '😳 부끄러움', '🥺 외로움',
+        '😪 졸림', '😋 배고픔', '😮‍💨 지침', '🥵 힘듦', '🥳 후련함',
+        '💡 깨달음', '🔥 열정적', '🎨 창의적', '🧘 차분함', '🦁 용감함',
+        '🛡️ 든든함', '🤗 다정함', '🌟 기특함', '👍 만족함', '🫠 멍함',
+        '😵‍💫 혼란스러움', '😒 억울함', '😞 서운함', '😠 화남', '😫 짜증남',
+        '😨 무서움', '💭 그리움', '💖 뭉클함', '🏆 최고임', '🌈 기분 좋음'
+      ];
+
       function renderKidDiarySection(kid) {
         const diaries = kid.diaries || [];
         const hasLock = Boolean(kid.diaryPinHash);
         const unlocked = !hasLock || (ui.unlockedDiaries && ui.unlockedDiaries[kid.id]);
+        const diaryMode = ui.diaryMode || 'short'; // 'short' | 'long'
 
         if (!unlocked) {
           return `
             <div class="card" style="background:var(--surface-soft); box-shadow:none; text-align:center; padding:28px 18px;">
               <div style="font-size:34px; margin-bottom:8px;">🔒</div>
-              <h3 style="margin:0 0 6px; font-size:17px;">비밀 한 줄 일기</h3>
+              <h3 style="margin:0 0 6px; font-size:17px;">비밀 일기장</h3>
               <p class="muted" style="margin:0 0 14px;">이 비밀 일기는 자신만 볼 수 있게 안전하게 보호되고 있어요.<br/>한/영 키로 한글·영문·숫자 암호를 입력해 열어보세요.</p>
               <form id="diaryUnlockForm" style="max-width:320px; margin:0 auto; display:flex; gap:8px; align-items:center;">
                 <div class="pin-input-wrap" style="flex:1;">
@@ -2044,8 +2151,8 @@
           <div class="card" style="background:var(--surface-soft); box-shadow:none; margin-bottom:16px;">
             <div class="section-header" style="margin-bottom:8px;">
               <div>
-                <h3 style="margin:0; font-size:16px;">✏️ 오늘의 한 줄 일기</h3>
-                <span class="muted">🔒 이 비밀 일기는 자신만 볼 수 있게 안전하게 보호되고 있어요.</span>
+                <h3 style="margin:0; font-size:16px;">✏️ 나만의 비밀 일기장</h3>
+                <span class="muted">🔒 이 비밀 일기는 자신만 볼 수 있게 안전하게 보호되고 있어요. (직접 공유한 글만 부모님께 보여요)</span>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm" id="toggleDiaryLockSetBtn">${hasLock ? '🔐 암호 변경/해제' : '🔒 일기 암호 설정'}</button>
@@ -2069,24 +2176,52 @@
                 ${hasLock ? `<button type="button" class="btn btn-danger btn-sm" id="clearDiaryPinBtn">암호 해제</button>` : ''}
               </div>
             </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
-              <select id="diaryMoodSelect" style="width:auto;">
-                <option value="😄 신남">😄 신남</option>
-                <option value="😊 뿌듯함">😊 뿌듯함</option>
-                <option value="🤔 집중함">🤔 집중함</option>
-                <option value="😴 조금 피곤함">😴 조금 피곤함</option>
-              </select>
-              <input type="text" id="diaryTextInput" placeholder="예: 오늘 한글책 10쪽 읽어서 뿌듯했다!" style="flex:1; min-width:200px;" />
-              <button type="button" class="btn btn-primary" id="saveDiaryBtn">일기 저장</button>
+
+            <div class="tabs-bar" style="margin-bottom:10px;">
+              <button type="button" class="tab-pill ${diaryMode === 'short' ? 'active' : ''}" data-diary-mode="short">📝 한 줄 일기</button>
+              <button type="button" class="tab-pill ${diaryMode === 'long' ? 'active' : ''}" data-diary-mode="long">📖 긴 글 일기</button>
             </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; align-items:center;">
+              <select id="diaryMoodSelect" style="width:auto; min-width:165px;">
+                ${DIARY_MOODS.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('')}
+                <option value="__CUSTOM__">✏️ 기타 (직접 쓰기)</option>
+              </select>
+              <input type="text" id="diaryCustomMoodInput" placeholder="내 감정을 직접 적어보세요 (예: 🦖 공룡처럼 힘찬 기분)" style="display:none; flex:1; min-width:190px;" />
+            </div>
+
+            ${diaryMode === 'short' ? `
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input type="text" id="diaryTextInput" placeholder="예: 오늘 한글책 10쪽 읽어서 뿌듯했다!" style="flex:1; min-width:200px;" />
+                <button type="button" class="btn btn-primary" id="saveDiaryBtn">한 줄 저장</button>
+              </div>
+            ` : `
+              <div style="display:grid; gap:8px;">
+                <input type="text" id="diaryTitleInput" placeholder="긴 글 일기 제목 (예: 오늘 학교에서 있었던 재미있는 일)" />
+                <textarea id="diaryLongTextInput" rows="5" placeholder="오늘 있었던 일이나 내 생각을 마음껏 길게 적어보세요!" style="resize:vertical; line-height:1.55;"></textarea>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <span class="muted" id="diaryLongCharCount">0자 작성 중</span>
+                  <button type="button" class="btn btn-primary" id="saveDiaryBtn">📖 긴 글 일기 저장</button>
+                </div>
+              </div>
+            `}
           </div>
-          ${diaries.length === 0 ? `<p class="muted">아직 작성한 일기가 없어요. 첫 한 줄을 남겨보세요!</p>` : diaries.map(d => `
+
+          ${diaries.length === 0 ? `<p class="muted">아직 작성한 일기가 없어요. 첫 일기를 남겨보세요!</p>` : diaries.map(d => `
             <div class="diary-item">
-              <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:4px;">
-                <strong>${escapeHtml(d.mood)}</strong>
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12.5px; margin-bottom:6px;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <strong>${escapeHtml(d.mood)}</strong>
+                  <span class="status-pill ${d.isLong ? 'status-draft' : 'status-todo'}" style="font-size:11px; padding:2px 8px;">${d.isLong ? '📖 긴 글' : '📝 한 줄'}</span>
+                  ${d.sharedWithParent ? '<span class="status-pill status-approved" style="font-size:11px; padding:2px 8px;">💌 부모님께 공유됨</span>' : ''}
+                </div>
                 <span class="muted">${escapeHtml(d.date)}</span>
               </div>
-              <div style="font-size:14px;">${escapeHtml(d.text)}</div>
+              ${d.title ? `<div style="font-weight:800; font-size:14.5px; margin-bottom:4px;">${escapeHtml(d.title)}</div>` : ''}
+              <div style="font-size:14px; white-space:pre-wrap; line-height:1.55;">${escapeHtml(d.text)}</div>
+              <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:8px;">
+                <button type="button" class="btn btn-sm ${d.sharedWithParent ? 'btn-green' : 'btn-yellow'}" data-share-diary="${d.id}">${d.sharedWithParent ? '💌 다시 공유하기' : '💌 부모님께 공유'}</button>
+              </div>
             </div>
           `).join('')}
         `;
@@ -2122,6 +2257,28 @@
             }
           });
           return;
+        }
+
+        document.querySelectorAll('[data-diary-mode]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            ui.diaryMode = btn.getAttribute('data-diary-mode');
+            render();
+          });
+        });
+
+        const moodSel = document.getElementById('diaryMoodSelect');
+        const customMoodInp = document.getElementById('diaryCustomMoodInput');
+        if (moodSel && customMoodInp) {
+          moodSel.addEventListener('change', () => {
+            customMoodInp.style.display = moodSel.value === '__CUSTOM__' ? 'block' : 'none';
+            if (moodSel.value === '__CUSTOM__') customMoodInp.focus();
+          });
+        }
+
+        const longTa = document.getElementById('diaryLongTextInput');
+        const longCnt = document.getElementById('diaryLongCharCount');
+        if (longTa && longCnt) {
+          longTa.addEventListener('input', () => { longCnt.textContent = longTa.value.length + '자 작성 중'; });
         }
 
         const lockSetBtn = document.getElementById('toggleDiaryLockSetBtn');
@@ -2163,14 +2320,35 @@
         }
 
         document.getElementById('saveDiaryBtn').addEventListener('click', () => {
-          const mood = document.getElementById('diaryMoodSelect').value;
-          const text = document.getElementById('diaryTextInput').value.trim();
-          if (!text) { showToast('오늘 있었던 일을 한 줄 적어주세요!'); return; }
+          let mood = moodSel.value;
+          if (mood === '__CUSTOM__') {
+            mood = (customMoodInp.value || '').trim() || '✏️ 직접 쓴 기분';
+          }
+          const isLong = (ui.diaryMode || 'short') === 'long';
+          const title = isLong ? (document.getElementById('diaryTitleInput').value || '').trim() : '';
+          const text = isLong
+            ? (document.getElementById('diaryLongTextInput').value || '').trim()
+            : (document.getElementById('diaryTextInput').value || '').trim();
+          if (!text) { showToast('일기 내용을 적어주세요!'); return; }
           if (!kid.diaries) kid.diaries = [];
-          kid.diaries.unshift({ id: uid('dry'), date: todayISO(), mood, text });
+          kid.diaries.unshift({ id: uid('dry'), date: todayISO(), mood, title, text, isLong, sharedWithParent: false });
           safeWriteState(state);
-          showToast('오늘의 비밀 한 줄 일기를 저장했어요!');
+          showToast(isLong ? '긴 글 일기를 비밀 일기장에 저장했어요!' : '오늘의 한 줄 일기를 저장했어요!');
           render();
+        });
+
+        document.querySelectorAll('[data-share-diary]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const did = btn.getAttribute('data-share-diary');
+            const entry = (kid.diaries || []).find(x => x.id === did);
+            if (!entry) return;
+            entry.sharedWithParent = true;
+            safeWriteState(state);
+            const preview = (entry.title ? '[' + entry.title + '] ' : '') + entry.text.slice(0, 120) + (entry.text.length > 120 ? '...' : '');
+            pushNotification('parent', `💌 ${kid.name}의 일기 공유 (${entry.mood})`, preview);
+            showToast('이 일기를 부모님께 공유하고 알림을 보냈어요!');
+            render();
+          });
         });
       }
 
