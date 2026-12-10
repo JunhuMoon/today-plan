@@ -554,6 +554,38 @@
       padding: 12px 14px; border-radius: 14px; background: var(--surface-solid);
       border: 1px solid var(--border);
     }
+
+    /* Galaxy Now Bar / Now Brief */
+    .now-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 18px; border-radius: 999px; margin-bottom: 14px;
+      background: linear-gradient(120deg, rgba(79,70,229,0.13) 0%, rgba(16,185,129,0.12) 50%, rgba(245,158,11,0.13) 100%);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      box-shadow: 0 8px 24px rgba(79, 70, 229, 0.10);
+      animation: nowBarGlow 6s ease-in-out infinite;
+    }
+    @keyframes nowBarGlow {
+      0%, 100% { box-shadow: 0 8px 22px rgba(79, 70, 229, 0.10); }
+      50% { box-shadow: 0 10px 28px rgba(16, 185, 129, 0.18); }
+    }
+    .now-bar-pill {
+      display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px;
+      background: var(--surface-solid); border: 1px solid var(--border); font-size: 12px; font-weight: 700;
+    }
+    @media (max-width: 680px) {
+      .now-bar { border-radius: 20px; padding: 12px 14px; }
+    }
+    .large-font-mode { font-size: 16.5px !important; }
+    .large-font-mode .muted { font-size: 14px !important; }
+    .large-font-mode .btn { font-size: 14.5px !important; }
+    .confetti-piece {
+      position: fixed; width: 9px; height: 9px; border-radius: 2px; z-index: 999; pointer-events: none;
+      animation: confettiFall 1.15s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
+    }
+    @keyframes confettiFall {
+      0% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
+      100% { opacity: 0; transform: translateY(180px) rotate(540deg) scale(0.7); }
+    }
   </style>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -710,6 +742,43 @@
       }
       const CACHE_NAME = 'today-plan-shell-v1';
       const DAYS = ['월', '화', '수', '목', '금', '토', '일'];
+
+      const DAILY_QUOTES = [
+        '작은 한 걸음이 모여 큰 실력이 돼요! 🌱',
+        '오늘 10분 집중이 내일의 자신감을 만들어요 ✨',
+        '실수해도 괜찮아요. 다시 해보는 게 진짜 용기예요 💪',
+        '꾸준함은 어떤 재능보다 강해요 🔥',
+        '스스로 해낸 오늘의 계획, 정말 멋져요 🏆'
+      ];
+      function playChime() {
+        try {
+          const ctx = new (window.AudioContext || window.webkitAudioContext)();
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = freq;
+            gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.12 + 0.35);
+            osc.connect(gain); gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + i * 0.12);
+            osc.stop(ctx.currentTime + i * 0.12 + 0.36);
+          });
+        } catch (e) {}
+      }
+      function burstConfetti(x, y) {
+        const colors = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#38bdf8'];
+        for (let i = 0; i < 18; i++) {
+          const d = document.createElement('div');
+          d.className = 'confetti-piece';
+          d.style.left = (x + (Math.random() - 0.5) * 90) + 'px';
+          d.style.top = (y + (Math.random() - 0.5) * 30) + 'px';
+          d.style.background = colors[i % colors.length];
+          document.body.appendChild(d);
+          setTimeout(() => d.remove(), 1200);
+        }
+      }
+
       const DAY_FULL = ['월요일', '화요일', '수요일', '목요일', '금요일', '토요일', '일요일'];
 
       function getTodayDayIndex() {
@@ -770,10 +839,17 @@
           (state.kids || []).forEach(async (k) => {
             if (!k.socialCode) k.socialCode = 'FR' + Math.random().toString(36).slice(2, 7).toUpperCase();
             try {
+              const hist = (k.history || []).filter(h => !['1주 전','6일 전','5일 전','4일 전','3일 전','2일 전'].includes(h.label));
+              const wAvg = hist.slice(-7).length ? Math.round(hist.slice(-7).reduce((a,b)=>a+b.rate,0)/hist.slice(-7).length) : 0;
+              const topStreak = Object.values(k.streaks || {}).reduce((m, s) => Math.max(m, s.count || 0), 0);
               await fbDb.collection('publicProfiles').doc(k.socialCode).set({
                 code: k.socialCode,
                 name: k.name,
+                nickname: k.nickname || k.name,
+                nicknameLower: (k.nickname || k.name).toLowerCase(),
                 crowns: k.crowns || 0,
+                weeklyAvg: wAvg,
+                topStreak: topStreak,
                 updatedAt: Date.now()
               }, { merge: true });
             } catch (pe) {}
@@ -1078,7 +1154,7 @@
             return { keys: ['best'], msg: '잘하고 있어! 최고야!' };
           }
           if ((prog.total >= 2 && prog.done <= 1) || (prog.total === 1 && prog.done === 0)) {
-            return { keys: ['angry', 'sad'], msg: '아직 할 일이 남았어! 얼른 시작해 볼까?' };
+            return { keys: ['fighting'], msg: '자, 이제 시작해 봅시다! 💪 오늘 할 일을 하나씩 해볼까요?' };
           }
         }
         return { keys: ['hello'], msg: '오늘의 플랜과 함께 공부해요!' };
@@ -1136,7 +1212,7 @@
         if (!imgBox || !msgBox) return;
         const kid = getKid(ui.activeKidId);
         const mood = resolveMascotMood(kid);
-        imgBox.innerHTML = mood.keys.map(k => renderMascotImgWithStyle(kid, k, 'kid-mascot-big')).join('');
+        imgBox.innerHTML = renderMascotImgWithStyle(kid, mood.keys[0] || 'hello', 'kid-mascot-big');
         msgBox.innerHTML = `<span style="color:var(--primary);">${mood.keys.map(k => MASCOT_LABELS[k]).join(' + ')}</span> · ${escapeHtml(mood.msg)}`;
       }
 
@@ -1512,8 +1588,32 @@
         const mood = resolveMascotMood(kid);
         document.getElementById('appRoot').innerHTML = `
           <div class="card ${enterClass}">
-            ${(() => {
+  ${(() => {
             const hr = new Date().getHours();
+            const prog = computeKidProgress(kid, ui.selectedDay);
+            const nextTask = (kid.plans[ui.selectedDay] || []).find(t => t.checkStatus === 'todo' && (t.title || '').trim());
+            const topStreak = Object.values(kid.streaks || {}).reduce((m, s) => Math.max(m, s.count || 0), 0);
+            const greet = hr < 12 ? '☀️ 좋은 아침이에요' : (hr < 18 ? '🌤️ 오늘의 학습 브리핑' : (hr < 21 ? '🌆 저녁 마무리 시간' : '🌙 잘 자요 나우 브리핑'));
+            const q = DAILY_QUOTES[new Date().getDate() % DAILY_QUOTES.length];
+            const energy = kid.todayEnergy || '100%';
+            return `
+              <div class="now-bar">
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                  <span class="now-bar-pill" style="background:var(--primary); color:#fff; border-color:transparent;">✨ Now Brief</span>
+                  <strong style="font-size:13.5px;">${greet}, ${escapeHtml(kid.nickname || kid.name)}!</strong>
+                  <span class="muted" style="font-size:12.5px;">${nextTask ? '다음 할 일: ' + escapeHtml(nextTask.title) : '오늘 계획을 모두 살펴봤어요!'}</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span class="now-bar-pill">📊 ${prog.done}/${prog.total} (${prog.pct}%)</span>
+                  <span class="now-bar-pill">🔥 ${topStreak}일</span>
+                  <button type="button" class="now-bar-pill" id="cycleEnergyBtn" title="오늘 컨디션 선택">🔋 ${energy}</button>
+                  <button type="button" class="now-bar-pill" id="toggleLargeFontBtn" title="큰 글씨 모드">가+</button>
+                </div>
+              </div>
+              <div class="muted" style="text-align:center; font-size:12.5px; margin-bottom:6px;">💬 ${escapeHtml(q)}</div>
+            `;
+          })()}
+          ${(() => {
             const dismissed = ui.nightBannerDismissedDate === todayISO();
             if (hr >= 20 && !dismissed) {
               return `<div class="night-reminder-banner">
@@ -1549,6 +1649,23 @@
 
 
 
+        const ceBtn = document.getElementById('cycleEnergyBtn');
+        if (ceBtn) ceBtn.addEventListener('click', () => {
+          const lv = ['100%', '70%', '40%'];
+          kid.todayEnergy = lv[(lv.indexOf(kid.todayEnergy || '100%') + 1) % lv.length];
+          safeWriteState(state); render();
+        });
+        const lfBtn = document.getElementById('toggleLargeFontBtn');
+        if (lfBtn) lfBtn.addEventListener('click', () => {
+          document.body.classList.toggle('large-font-mode');
+          showToast(document.body.classList.contains('large-font-mode') ? '큰 글씨 모드를 켰어요.' : '기본 글씨 크기로 돌아왔어요.');
+        });
+        const liveMascotBox = document.getElementById('kidMascotLiveImgs');
+        if (liveMascotBox) liveMascotBox.addEventListener('click', () => {
+          const msgs = ['할 수 있어! 파이팅! 💪', '오늘도 한 걸음씩 나아가자 ✨', '너의 집중력이 최고야! 🌟'];
+          showToast(msgs[Math.floor(Math.random() * msgs.length)]);
+          burstConfetti(window.innerWidth / 2, 180);
+        });
         const dnb = document.getElementById('dismissNightBannerBtn');
         if (dnb) dnb.addEventListener('click', () => { ui.nightBannerDismissedDate = todayISO(); render(); });
         document.querySelectorAll('[data-kid-tab]').forEach(btn => {
@@ -1609,6 +1726,12 @@
                   ? `<span class="status-pill status-draft">변경 요청 대기 중</span>`
                   : `<button type="button" class="btn btn-sm" id="requestPlanChangeBtn">계획 변경 요청</button>`}
               <button type="button" class="btn btn-yellow btn-sm" id="kidCameraProofBtn">📷 카메라 인증</button>
+              <select id="focusDurationSelect" style="width:auto; padding:5px 10px; font-size:12.5px;">
+                <option value="10">⏱️ 10분</option>
+                <option value="15" selected>⏱️ 15분</option>
+                <option value="25">🍅 25분</option>
+                <option value="30">⏱️ 30분</option>
+              </select>
               <button type="button" class="btn btn-primary btn-sm" id="kidAddRowBtn">+ 할 일 행 추가</button>
             </div>
           </div>
@@ -1677,7 +1800,7 @@
           running: true,
           taskId: item.id,
           taskTitle: item.title || '집중 공부',
-          secondsLeft: 15 * 60,
+          secondsLeft: (Number((document.getElementById("focusDurationSelect") || {}).value) || 15) * 60,
           intervalId: setInterval(() => {
             if (!ui.timer.running) return;
             ui.timer.secondsLeft -= 1;
@@ -1690,7 +1813,7 @@
               item.checkStatus = 'kid_checked';
               safeWriteState(state);
               pushNotification('parent', `${kid.name} 타이머 완료!`, `"${item.title}" 집중 시간을 마치고 완료 체크했어요.`);
-              showToast('15분 집중 완료! 자동으로 노란색 체크되었어요.');
+              showToast('집중 완료! 자동으로 노란색 체크되었어요.'); playChime(); burstConfetti(window.innerWidth/2, 200);
               render();
             }
           }, 1000)
@@ -1745,7 +1868,7 @@
             item.checkStatus = item.checkStatus === 'kid_checked' ? 'todo' : 'kid_checked';
             if (item.checkStatus === 'kid_checked') {
               pushNotification('parent', `${kid.name} 완료 체크!`, `"${item.title}" 완료 승인을 기다리고 있어요.`);
-              showToast('노란색으로 완료 체크했어요!');
+              showToast('노란색으로 완료 체크했어요!'); playChime(); burstConfetti(window.innerWidth/2, 220);
             }
             recordKidDailyRate(kid, dayIdx);
             safeWriteState(state);
@@ -1947,29 +2070,37 @@
             <div class="card" style="background:var(--surface-soft); box-shadow:none;">
               <div class="section-header" style="margin-bottom:8px;">
                 <div>
-                  <h3 style="margin:0; font-size:15.5px;">👥 친구 추가 · 팔로우 / 팔로잉</h3>
-                  <span class="muted">비밀 일기와 집안 계획은 절대 공유되지 않고, 닉네임·마스코트·왕관만 보이며 서로 응원할 수 있어요!</span>
+                  <h3 style="margin:0; font-size:15.5px;">👥 닉네임 등록 & 친구 팔로우 / 팔로잉</h3>
+                  <span class="muted">중복 없는 나만의 닉네임을 만들고 검색해 팔로우해요! (친구에게는 왕관·주간 평균·연속 불꽃만 보이고 그래프·계획·일기는 비공개예요)</span>
                 </div>
               </div>
-              <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
-                <span class="status-pill status-draft">내 친구 코드: <strong>${escapeHtml(kid.socialCode || (() => { kid.socialCode = 'FR' + Math.random().toString(36).slice(2, 7).toUpperCase(); return kid.socialCode; })())}</strong></span>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                <input type="text" id="kidNicknameInput" value="${escapeHtml(kid.nickname || '')}" placeholder="내 공개 닉네임 (예: 우주탐험가)" style="flex:1; min-width:170px;" />
+                <button type="button" class="btn btn-primary btn-sm" id="saveNicknameBtn">닉네임 중복확인·저장</button>
+                <span class="muted" id="nicknameStatusMsg" style="font-size:12px;">${kid.nickname ? '✅ 현재 닉네임: ' + escapeHtml(kid.nickname) : '닉네임을 설정해 보세요!'}</span>
+              </div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:10px;">
+                <span class="status-pill status-draft">내 코드: <strong>${escapeHtml(kid.socialCode || (() => { kid.socialCode = 'FR' + Math.random().toString(36).slice(2, 7).toUpperCase(); return kid.socialCode; })())}</strong></span>
                 <span class="muted">팔로잉 <strong>${(kid.following || []).length}</strong> · 팔로워 <strong>${(kid.followers || []).length}</strong></span>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
-                <input type="text" id="followCodeInput" placeholder="친구 코드 입력 (예: FR7K2P)" style="flex:1; min-width:170px;" />
-                <button type="button" class="btn btn-primary btn-sm" id="followFriendBtn">+ 팔로우하기</button>
+                <input type="text" id="friendSearchInput" placeholder="친구 닉네임 또는 코드 검색 (예: 우주)" style="flex:1; min-width:180px;" />
+                <button type="button" class="btn btn-primary btn-sm" id="searchFriendBtn">🔍 닉네임 검색</button>
               </div>
+              <div id="friendSearchResults" style="display:grid; gap:8px; margin-bottom:10px;"></div>
               ${(kid.following || []).length > 0 ? `
+                <div class="muted" style="font-size:12px; margin-bottom:4px;">내가 팔로우한 친구 (누르면 프로필 카드가 열려요)</div>
                 <div class="chip-list" style="margin-top:4px;">
                   ${(kid.following || []).map(fr => `
-                    <span class="kid-chip" style="background:var(--surface-solid); color:var(--text-main); border:1px solid var(--border);">
-                      <span>${escapeHtml(fr.name)} (👑${fr.crowns || 0})</span>
+                    <span class="kid-chip" style="background:var(--surface-solid); color:var(--text-main); border:1px solid var(--border); cursor:pointer;">
+                      <span data-view-friend="${escapeHtml(fr.code)}">${escapeHtml(fr.nickname || fr.name)} (👑${fr.crowns || 0})</span>
                       <button type="button" data-cheer-friend="${escapeHtml(fr.code)}" title="응원 보내기">👏</button>
                       <button type="button" data-unfollow-friend="${escapeHtml(fr.code)}" title="언팔로우">×</button>
                     </span>
                   `).join('')}
                 </div>
-              ` : '<p class="muted" style="margin:0;">아직 팔로우한 친구가 없어요. 친구 코드를 입력해 추가해 보세요!</p>'}
+              ` : '<p class="muted" style="margin:0;">아직 팔로우한 친구가 없어요. 닉네임으로 검색해 추가해 보세요!</p>'}
+              <div id="friendProfilePreview" style="margin-top:10px;"></div>
             </div>
 
             <div class="card" style="background:var(--surface-soft); box-shadow:none;">
@@ -2047,50 +2178,155 @@
             }
           });
         });
-        const followBtn = document.getElementById('followFriendBtn');
-        if (followBtn) {
-          followBtn.addEventListener('click', async () => {
-            const code = (document.getElementById('followCodeInput').value || '').trim().toUpperCase();
-            if (!code) { showToast('친구 코드를 입력해 주세요.'); return; }
-            if (code === kid.socialCode) { showToast('내 코드는 팔로우할 수 없어요.'); return; }
-            if (!kid.following) kid.following = [];
-            if (kid.following.some(f => f.code === code)) { showToast('이미 팔로우한 친구예요!'); return; }
-
-            // Check same-family kids first, then Firestore publicProfiles
-            let target = state.kids.find(k => k.socialCode === code);
-            let friendObj = target ? { code, name: target.name, crowns: target.crowns || 0 } : null;
-            if (target) {
-              if (!target.followers) target.followers = [];
-              if (!target.followers.some(f => f.code === kid.socialCode)) {
-                target.followers.push({ code: kid.socialCode, name: kid.name });
-              }
-            } else if (fbDb) {
+        const saveNickBtn = document.getElementById('saveNicknameBtn');
+        if (saveNickBtn) {
+          saveNickBtn.addEventListener('click', async () => {
+            const raw = (document.getElementById('kidNicknameInput').value || '').trim();
+            const msgEl = document.getElementById('nicknameStatusMsg');
+            if (!raw) { showToast('닉네임을 입력해 주세요.'); return; }
+            const lower = raw.toLowerCase();
+            // Check local duplicate
+            const localDup = state.kids.some(k => k.id !== kid.id && (k.nickname || '').toLowerCase() === lower);
+            if (localDup) {
+              if (msgEl) msgEl.textContent = '❌ 이미 있는 닉네임이에요!';
+              showToast('이미 있는 닉네임이에요. 다른 닉네임을 입력해 주세요.');
+              return;
+            }
+            if (fbDb) {
               try {
-                const snap = await fbDb.collection('publicProfiles').doc(code).get();
-                if (snap.exists) {
-                  const d = snap.data();
-                  friendObj = { code, name: d.name || '친구', crowns: d.crowns || 0 };
-                  await fbDb.collection('publicProfiles').doc(code).update({
-                    followerCodes: firebase.firestore.FieldValue.arrayUnion(kid.socialCode)
-                  }).catch(() => {});
+                const snap = await fbDb.collection('publicProfiles').where('nicknameLower', '==', lower).get();
+                const taken = snap.docs.some(d => d.id !== kid.socialCode);
+                if (taken) {
+                  if (msgEl) msgEl.textContent = '❌ 이미 있는 닉네임이에요!';
+                  showToast('이미 있는 닉네임이에요. 다른 닉네임을 입력해 주세요.');
+                  return;
                 }
               } catch (e) {}
             }
-            if (!friendObj) {
-              showToast('해당 친구 코드를 찾지 못했어요. (다른 기기 친구는 Firestore publicProfiles 규칙 허용 필요)');
-              return;
-            }
-            kid.following.push(friendObj);
+            kid.nickname = raw;
             safeWriteState(state);
-            showToast(`${friendObj.name} 친구를 팔로우했어요!`);
+            if (fbDb && kid.socialCode) {
+              const hist = (kid.history || []).filter(h => !['1주 전','6일 전','5일 전','4일 전','3일 전','2일 전'].includes(h.label));
+              const wAvg = hist.slice(-7).length ? Math.round(hist.slice(-7).reduce((a,b)=>a+b.rate,0)/hist.slice(-7).length) : 0;
+              const topStreak = Object.values(kid.streaks || {}).reduce((m, s) => Math.max(m, s.count || 0), 0);
+              await fbDb.collection('publicProfiles').doc(kid.socialCode).set({
+                code: kid.socialCode,
+                name: kid.name,
+                nickname: raw,
+                nicknameLower: lower,
+                crowns: kid.crowns || 0,
+                weeklyAvg: wAvg,
+                topStreak: topStreak,
+                suit: (kid.mascotConfig && kid.mascotConfig.suit) || 'default',
+                updatedAt: Date.now()
+              }, { merge: true }).catch(() => {});
+            }
+            if (msgEl) msgEl.textContent = '✅ 닉네임이 저장되었어요!';
+            showToast(`"${raw}" 닉네임이 등록되었어요!`);
             render();
           });
         }
+
+        function renderLimitedFriendCard(fr) {
+          const preview = document.getElementById('friendProfilePreview');
+          if (!preview) return;
+          preview.innerHTML = `
+            <div class="card" style="background:var(--surface-solid); box-shadow:none;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+                <strong style="font-size:15px;">👤 ${escapeHtml(fr.nickname || fr.name)}의 공개 프로필</strong>
+                <button type="button" class="btn btn-sm" id="closeFriendPreviewBtn">닫기</button>
+              </div>
+              <div class="stats-kpi-grid">
+                <div class="stats-kpi-card"><div class="muted">👑 모은 왕관</div><div style="font-size:19px; font-weight:900;">${fr.crowns || 0}개</div></div>
+                <div class="stats-kpi-card"><div class="muted">📊 주간 평균</div><div style="font-size:19px; font-weight:900; color:var(--primary);">${fr.weeklyAvg ?? 0}%</div></div>
+                <div class="stats-kpi-card"><div class="muted">🔥 최고 불꽃</div><div style="font-size:19px; font-weight:900; color:var(--streak-orange);">${fr.topStreak ?? 0}일</div></div>
+              </div>
+              <div class="muted" style="margin-top:8px; font-size:12px;">🔒 개인정보 보호를 위해 꺾은선 그래프·월별 계획·일기는 표시되지 않아요.</div>
+            </div>
+          `;
+          document.getElementById('closeFriendPreviewBtn').addEventListener('click', () => { preview.innerHTML = ''; });
+        }
+
+        const searchBtn = document.getElementById('searchFriendBtn');
+        if (searchBtn) {
+          searchBtn.addEventListener('click', async () => {
+            const q = (document.getElementById('friendSearchInput').value || '').trim().toLowerCase();
+            const resBox = document.getElementById('friendSearchResults');
+            if (!q) { showToast('검색할 닉네임이나 코드를 입력해 주세요.'); return; }
+            const matches = [];
+            state.kids.forEach(k => {
+              if (k.id === kid.id) return;
+              const n = (k.nickname || k.name || '').toLowerCase();
+              const c = (k.socialCode || '').toLowerCase();
+              if (n.includes(q) || c === q) {
+                const hist = (k.history || []).filter(h => !['1주 전','6일 전','5일 전','4일 전','3일 전','2일 전'].includes(h.label));
+                const wAvg = hist.slice(-7).length ? Math.round(hist.slice(-7).reduce((a,b)=>a+b.rate,0)/hist.slice(-7).length) : 0;
+                const topStreak = Object.values(k.streaks || {}).reduce((m, s) => Math.max(m, s.count || 0), 0);
+                matches.push({ code: k.socialCode, name: k.name, nickname: k.nickname || k.name, crowns: k.crowns || 0, weeklyAvg: wAvg, topStreak });
+              }
+            });
+            if (fbDb) {
+              try {
+                const snap = await fbDb.collection('publicProfiles').limit(50).get();
+                snap.forEach(doc => {
+                  const d = doc.data();
+                  if (!d || d.code === kid.socialCode) return;
+                  const n = (d.nickname || d.name || '').toLowerCase();
+                  const c = (d.code || '').toLowerCase();
+                  if ((n.includes(q) || c === q) && !matches.some(m => m.code === d.code)) {
+                    matches.push({ code: d.code, name: d.name || '친구', nickname: d.nickname || d.name || '친구', crowns: d.crowns || 0, weeklyAvg: d.weeklyAvg || 0, topStreak: d.topStreak || 0 });
+                  }
+                });
+              } catch (e) {}
+            }
+            if (matches.length === 0) {
+              resBox.innerHTML = '<div class="muted">검색된 닉네임이 없어요.</div>';
+              return;
+            }
+            resBox.innerHTML = matches.map(m => `
+              <div class="reward-card" style="margin-bottom:0;">
+                <div>
+                  <strong>${escapeHtml(m.nickname)}</strong>
+                  <div class="muted">👑 ${m.crowns} · 📊 주간 ${m.weeklyAvg}% · 🔥 ${m.topStreak}일</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn btn-sm" data-preview-found="${escapeHtml(m.code)}">프로필</button>
+                  <button type="button" class="btn btn-primary btn-sm" data-follow-found="${escapeHtml(m.code)}">+ 팔로우</button>
+                </div>
+              </div>
+            `).join('');
+            resBox.querySelectorAll('[data-preview-found]').forEach(b => {
+              b.addEventListener('click', () => {
+                const f = matches.find(x => x.code === b.getAttribute('data-preview-found'));
+                if (f) renderLimitedFriendCard(f);
+              });
+            });
+            resBox.querySelectorAll('[data-follow-found]').forEach(b => {
+              b.addEventListener('click', () => {
+                const f = matches.find(x => x.code === b.getAttribute('data-follow-found'));
+                if (!f) return;
+                if (!kid.following) kid.following = [];
+                if (kid.following.some(x => x.code === f.code)) { showToast('이미 팔로우한 친구예요!'); return; }
+                kid.following.push(f);
+                safeWriteState(state);
+                showToast(`${f.nickname} 친구를 팔로우했어요!`);
+                render();
+              });
+            });
+          });
+        }
+        document.querySelectorAll('[data-view-friend]').forEach(el => {
+          el.addEventListener('click', () => {
+            const c = el.getAttribute('data-view-friend');
+            const fr = (kid.following || []).find(f => f.code === c);
+            if (fr) renderLimitedFriendCard(fr);
+          });
+        });
         document.querySelectorAll('[data-cheer-friend]').forEach(btn => {
           btn.addEventListener('click', () => {
             const c = btn.getAttribute('data-cheer-friend');
             const fr = (kid.following || []).find(f => f.code === c);
-            if (fr) showToast(`👏 ${fr.name} 친구에게 오늘의 응원을 보냈어요!`);
+            if (fr) { showToast(`👏 ${fr.nickname || fr.name} 친구에게 응원을 보냈어요!`); burstConfetti(window.innerWidth/2, 260); }
           });
         });
         document.querySelectorAll('[data-unfollow-friend]').forEach(btn => {
@@ -2476,7 +2712,11 @@
               <label class="muted" for="effectiveDateInput">적용 시작일:</label>
               <input type="date" id="effectiveDateInput" value="${ui.parentEffectiveDate}" style="width:auto;" />
             </div>
-            <button type="button" class="btn btn-primary btn-sm" id="parentAddTaskBtn">+ ${DAY_FULL[dayIdx]} 할 일 추가</button>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="copyDayToWeekdaysBtn">📋 이 요일 계획을 평일(월~금)에 복사</button>
+              <button type="button" class="btn btn-yellow btn-sm" id="parentSoftRemindBtn">🔔 아이에게 다정한 리마인드</button>
+              <button type="button" class="btn btn-primary btn-sm" id="parentAddTaskBtn">+ ${DAY_FULL[dayIdx]} 할 일 추가</button>
+            </div>
           </div>
           <div class="plan-table-wrap">
             <table class="plan-table">
@@ -2696,7 +2936,10 @@
               <h3 style="margin:0 0 8px; font-size:16px;">🔐 다른 기기(아이 태블릿) 연결</h3>
               <p class="muted" style="margin:0 0 10px;">등록된 자녀: ${state.kids.map(k => escapeHtml(k.name)).join(', ')}</p>
               <button type="button" class="btn btn-primary btn-sm" id="createFamilyJoinCodeBtn">가족 연결 코드 발급</button>
-              <div id="familyJoinCodeDisplay" style="margin-top:8px; font-size:18px; font-weight:800; color:var(--primary); letter-spacing:0.1em;"></div>
+              <div id="familyJoinCodeDisplay" style="margin-top:8px; font-size:18px; font-weight:800; color:var(--primary); letter-spacing:0.1em;">${escapeHtml(state.familyJoinCode || '')}</div>
+              <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
+                <button type="button" class="btn btn-sm" id="exportBackupJsonBtn">💾 가족 데이터 백업 파일 저장 (.json)</button>
+              </div>
             </div>
           </div>
         `;
@@ -2797,6 +3040,27 @@
         const effInp = document.getElementById('effectiveDateInput');
         if (effInp) effInp.addEventListener('change', () => { ui.parentEffectiveDate = effInp.value; });
 
+        const copyDayBtn = document.getElementById('copyDayToWeekdaysBtn');
+        if (copyDayBtn && activeKid) {
+          copyDayBtn.addEventListener('click', () => {
+            const src = activeKid.plans[ui.selectedDay] || [];
+            if (src.length === 0) { showToast('복사할 할 일이 없어요.'); return; }
+            [0,1,2,3,4].forEach(d => {
+              if (d === ui.selectedDay) return;
+              activeKid.plans[d] = src.map(it => ({ ...it, id: uid('task'), checkStatus: 'todo', proofPhoto: '' }));
+            });
+            safeWriteState(state);
+            showToast('선택한 요일 계획을 월~금에 모두 복사했어요!');
+            render();
+          });
+        }
+        const remindBtn = document.getElementById('parentSoftRemindBtn');
+        if (remindBtn && activeKid) {
+          remindBtn.addEventListener('click', () => {
+            pushNotification('kid', `💌 부모님의 다정한 응원 (${activeKid.name})`, '오늘 계획 조금씩 같이 해볼까요? 응원하고 있어요!');
+            showToast('아이에게 다정한 응원 알림을 보냈어요!');
+          });
+        }
         const addTaskBtn = document.getElementById('parentAddTaskBtn');
         if (addTaskBtn && activeKid) {
           addTaskBtn.addEventListener('click', () => {
@@ -2968,6 +3232,17 @@
               document.getElementById('familyJoinCodeDisplay').textContent = '클라우드 연결 후 발급 가능';
               showToast('먼저 Firebase 승인된 도메인에 현재 주소를 추가해 주세요.');
             }
+          });
+        }
+        const expBtn = document.getElementById('exportBackupJsonBtn');
+        if (expBtn) {
+          expBtn.addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `today-plan-backup-${todayISO()}.json`;
+            a.click();
+            showToast('백업 JSON 파일을 저장했어요!');
           });
         }
         const connBtn = document.getElementById('parentConnectCodeBtn');
