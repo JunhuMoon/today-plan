@@ -1667,6 +1667,7 @@
             `;
           })()}
           ${(() => {
+            const hr = new Date().getHours();
             const dismissed = ui.nightBannerDismissedDate === todayISO();
             if (hr >= 20 && !dismissed) {
               return `<div class="night-reminder-banner">
