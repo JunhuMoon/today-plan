@@ -1,6 +1,6 @@
 {
-  "name": "오늘의 플랜 — 가족 공부 플래너",
-  "short_name": "오늘의 플랜",
+  "name": "DOIT — 가족 공부 플래너",
+  "short_name": "DOIT",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#fffdf7",

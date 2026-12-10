@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>오늘의 플랜 — 가족 공부 플래너</title>
+  <title>DOIT — 가족 공부 플래너</title>
   <style>
     :root {
       --bg-gradient: linear-gradient(145deg, #fffdf7 0%, #f5f9ff 52%, #f4fbf7 100%);
@@ -586,6 +586,21 @@
       0% { opacity: 1; transform: translateY(0) rotate(0deg) scale(1); }
       100% { opacity: 0; transform: translateY(180px) rotate(540deg) scale(0.7); }
     }
+
+    .toss-praise-chips {
+      display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px;
+    }
+    .toss-chip {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+      background: var(--surface-soft); color: var(--text-main); border: 1px solid var(--border);
+      transition: transform 0.14s cubic-bezier(0.22,1,0.36,1), background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .toss-chip:hover { background: var(--primary-soft); border-color: var(--primary); }
+    .toss-chip.active {
+      background: #3182f6; color: #fff; border-color: transparent;
+      box-shadow: 0 4px 12px rgba(49, 130, 246, 0.28);
+    }
   </style>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -597,9 +612,9 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand" id="brandHomeBtn" title="홈으로 이동">
-        <div class="brand-logo">오</div>
+        <div class="brand-logo" style="font-size:13px; letter-spacing:-0.03em;">DO</div>
         <div>
-          <div class="brand-title">오늘의 플랜</div>
+          <div class="brand-title">DOIT</div>
           <div class="brand-sub" id="topbarSub">우리 가족 공부 플래너</div>
           <div id="cloudStatusBadge" style="font-size:11px; font-weight:700; color:var(--parent-green); margin-top:2px;"></div>
         </div>
@@ -1071,8 +1086,13 @@
         updateKidTopMascot();
       }
 
+      function getVisibleNotifications() {
+        const role = ui.view === 'parent' ? 'parent' : 'kid';
+        return (state.notifications || []).filter(n => (n.targetRole || 'kid') === role);
+      }
+
       function updateNotifBadge() {
-        const unread = state.notifications.filter(n => !n.read).length;
+        const unread = getVisibleNotifications().filter(n => !n.read).length;
         const badge = document.getElementById('notifBadge');
         if (!badge) return;
         badge.style.display = unread > 0 ? 'flex' : 'none';
@@ -1179,7 +1199,7 @@
             return { keys: ['fighting'], msg: '자, 이제 시작해 봅시다! 💪 오늘 할 일을 하나씩 해볼까요?' };
           }
         }
-        return { keys: ['hello'], msg: '오늘의 플랜과 함께 공부해요!' };
+        return { keys: ['hello'], msg: 'DOIT과 함께 오늘도 해내자!' };
       }
 
       function getKidMascotConfig(kid) {
@@ -1291,7 +1311,7 @@
           <div class="card ${enterClass}">
             <div class="setup-hero">
               <div style="font-size:36px;">📚✨</div>
-              <h1>우리 가족 오늘의 플랜 시작하기</h1>
+              <h1>우리 가족 DOIT 시작하기</h1>
               <p class="muted">회원가입 없이 아이 이름, 부모님 PIN, 기본 루틴만 정하면 바로 시작해요.</p>
             </div>
             <form id="setupForm" class="setup-grid" novalidate>
@@ -1548,7 +1568,8 @@
           });
           saveRecentKidNames(ui.setupKids.map(x => typeof x === 'string' ? x : x.name));
           ui.setupDraft = { kidName: '', pin: '', pinConfirm: '', routineTitle: '', routineBook: '', joinCode: '' };
-          state.notifications = [];
+          const curRole = ui.view === 'parent' ? 'parent' : 'kid';
+          state.notifications = (state.notifications || []).filter(n => (n.targetRole || 'kid') !== curRole);
           safeWriteState(state);
           if (fbDb && state.familyId) {
             await pushFamilyToCloud();
@@ -2819,7 +2840,12 @@
                 <span class="status-pill status-kid">${escapeHtml(kid.name)} · ${DAY_FULL[dayIdx]}</span>
                 <div style="font-weight:800; margin-top:4px;">${escapeHtml(item.title)} ${item.book ? `(${escapeHtml(item.book)})` : ''}</div>
                 ${renderPhotoThumbsHtml(getItemPhotos(item), kid.name + ' · ' + (item.title || '공부 인증'), item.id, false)}
-                <input type="text" style="margin-top:6px; padding:6px 10px; font-size:12.5px;" data-praise-note="${kid.id}:${dayIdx}:${item.id}" placeholder="💌 칭찬 스티커 한마디 (예: 오늘 집중력 최고!)" />
+                <div class="toss-praise-chips">
+                  ${['❤️ 사랑해요!', '👍 정말 좋아요!', '👏 최고예요!', '🌟 대단해요!', '🔥 집중력 짱!', '🥰 기특해요!'].map(msg => `
+                    <button type="button" class="toss-chip" data-pick-praise="${kid.id}:${dayIdx}:${item.id}" data-praise-val="${escapeHtml(msg)}">${escapeHtml(msg)}</button>
+                  `).join('')}
+                </div>
+                <input type="text" style="margin-top:6px; padding:7px 11px; font-size:13px;" data-praise-note="${kid.id}:${dayIdx}:${item.id}" placeholder="💌 위 버튼을 누르거나 직접 칭찬 한마디를 적어보세요!" />
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-green btn-sm" data-approve-check="${kid.id}:${dayIdx}:${item.id}">승인 (초록)</button>
@@ -3112,6 +3138,16 @@
       }
 
       function bindParentEvents(activeKid) {
+        document.querySelectorAll('[data-pick-praise]').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const key = chip.getAttribute('data-pick-praise');
+            const val = chip.getAttribute('data-praise-val');
+            document.querySelectorAll(`[data-pick-praise="${key}"]`).forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            const inp = document.querySelector(`[data-praise-note="${key}"]`);
+            if (inp) { inp.value = val; }
+          });
+        });
         document.querySelectorAll('[data-approve-check]').forEach(btn => {
           btn.addEventListener('click', () => {
             const key = btn.getAttribute('data-approve-check');
@@ -3486,10 +3522,14 @@
       document.getElementById('themeToggleBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; safeWriteState(state); applyTheme(); });
 
       function renderNotifModal() {
+        const roleLabel = ui.view === 'parent' ? '🛡️ 부모님 알림' : '🎒 아이 알림';
+        const titleEl = document.querySelector('#notifModal h3');
+        if (titleEl) titleEl.textContent = roleLabel;
+        const list = getVisibleNotifications();
         const body = document.getElementById('notifListBody');
-        body.innerHTML = state.notifications.length === 0
+        body.innerHTML = list.length === 0
           ? '<p class="muted" style="text-align:center; padding:24px 0;">새 알림이 없어요.</p>'
-          : state.notifications.map(n => `
+          : list.map(n => `
             <div style="padding:10px 12px; border-radius:12px; border:1px solid var(--border); margin-bottom:8px; background:${n.read ? 'var(--surface-solid)' : 'var(--primary-soft)'};">
               <div style="display:flex; justify-content:space-between; font-size:13px; font-weight:800;">
                 <span>${escapeHtml(n.title)}</span>
@@ -3705,7 +3745,8 @@
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         try { if ('caches' in window) await caches.delete(CACHE_NAME); } catch (e) {}
         state = { initialized: false, theme: state.theme || 'light', parentPin: '', kids: [], notifications: [] };
-        ui.setupKids = []; ui.view = 'setup'; ui.lastRenderedView = null;
+        try { localStorage.removeItem(RECENT_KIDS_KEY); } catch (e) {}
+        ui.setupKids = []; ui.setupDraft = null; ui.view = 'setup'; ui.lastRenderedView = null; ui.unlockedDiaries = {};
         document.getElementById('resetModal').classList.remove('open');
         updateNotifBadge(); showToast('오늘의 플랜 데이터를 초기화했어요.'); render();
       });
