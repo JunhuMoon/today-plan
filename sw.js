@@ -1,4 +1,4 @@
-const CACHE_NAME = 'today-plan-shell-v23';
+const CACHE_NAME = 'today-plan-shell-v24';
 const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (e) => {

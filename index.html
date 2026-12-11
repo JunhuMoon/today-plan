@@ -575,9 +575,17 @@
     @media (max-width: 680px) {
       .now-bar { border-radius: 20px; padding: 12px 14px; }
     }
-    .large-font-mode { font-size: 16.5px !important; }
-    .large-font-mode .muted { font-size: 14px !important; }
-    .large-font-mode .btn { font-size: 14.5px !important; }
+    .font-scale-sm { font-size: 13px !important; }
+    .font-scale-sm .muted { font-size: 11.5px !important; }
+    .font-scale-sm .btn { font-size: 12px !important; }
+    .large-font-mode, .font-scale-lg { font-size: 16.5px !important; }
+    .large-font-mode .muted, .font-scale-lg .muted { font-size: 14px !important; }
+    .large-font-mode .btn, .font-scale-lg .btn { font-size: 14.5px !important; }
+    .accent-swatch {
+      width: 26px; height: 26px; border-radius: 999px; border: 2px solid transparent; cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .accent-swatch.active { border-color: var(--text-main); transform: scale(1.12); }
     .confetti-piece {
       position: fixed; width: 9px; height: 9px; border-radius: 2px; z-index: 999; pointer-events: none;
       animation: confettiFall 1.15s cubic-bezier(0.2, 0.8, 0.3, 1) forwards;
@@ -742,12 +750,30 @@
 
   <!-- Settings Modal -->
   <div class="modal-backdrop" id="settingsModal">
-    <div class="modal-card" style="max-width:460px;">
+    <div class="modal-card" style="max-width:520px;">
       <div class="section-header" style="margin-bottom:12px;">
         <h3 style="margin:0; font-size:18px;">⚙️ 설정</h3>
         <button type="button" class="btn btn-sm" id="closeSettingsBtn">닫기</button>
       </div>
-      <div id="settingsModalBody" style="display:grid; gap:12px; max-height:70vh; overflow-y:auto;"></div>
+      <div id="settingsModalBody" style="display:grid; gap:12px; max-height:74vh; overflow-y:auto; padding-right:2px;"></div>
+    </div>
+  </div>
+
+  <!-- Personal App Lock Overlay -->
+  <div class="modal-backdrop" id="appLockOverlay" style="z-index:1200; backdrop-filter:blur(10px);">
+    <div class="modal-card" id="appLockCard" style="max-width:360px;">
+      <h3 style="margin:0 0 6px; font-size:18px;">🔒 개인 화면 잠금</h3>
+      <p class="muted" style="margin:0 0 14px;">설정한 개인 잠금 PIN을 입력해 주세요.</p>
+      <form id="appLockForm" novalidate>
+        <div class="pin-input-wrap">
+          <input type="password" id="appLockVerifyInput" placeholder="개인 PIN 입력" autocomplete="off" />
+          <button type="button" class="eye-toggle" id="appLockEyeBtn" aria-label="PIN 보이기/숨기기">👁️</button>
+        </div>
+        <div class="error-banner" id="appLockError"></div>
+        <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+          <button type="submit" class="btn btn-primary" style="width:100%;">잠금 해제</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -810,6 +836,35 @@
       const STORAGE_KEY = 'today-plan-family-v1';
       const RECENT_KIDS_KEY = 'today-plan-recent-kids-v1';
       const MY_KID_KEY = 'today-plan-my-kid-v1';
+      const APP_VERSION = 'v24';
+      const ADMIN_LABEL_PRESETS = ['부모님', '코치', '선생님', '멘토', '파트너'];
+      const ACCENT_COLORS = [
+        { id: '#4f46e5', name: '인디고', soft: 'rgba(79, 70, 229, 0.12)' },
+        { id: '#2f80ed', name: '블루', soft: 'rgba(47, 128, 237, 0.12)' },
+        { id: '#10b981', name: '그린', soft: 'rgba(16, 185, 129, 0.12)' },
+        { id: '#f59e0b', name: '앰버', soft: 'rgba(245, 158, 11, 0.12)' },
+        { id: '#f43f5e', name: '로즈', soft: 'rgba(244, 63, 94, 0.12)' },
+        { id: '#8b5cf6', name: '바이올렛', soft: 'rgba(139, 92, 246, 0.12)' }
+      ];
+      function getAdminLabel(custom) {
+        const val = custom !== undefined ? custom : (state && state.adminLabel);
+        return (val && String(val).trim()) ? String(val).trim() : '부모님';
+      }
+      function getPrefs() {
+        if (!state.prefs || typeof state.prefs !== 'object') state.prefs = {};
+        return {
+          nightBanner: state.prefs.nightBanner !== false,
+          accentColor: state.prefs.accentColor || '#4f46e5',
+          weekStart: state.prefs.weekStart === 'sun' ? 'sun' : 'mon',
+          celebration: state.prefs.celebration !== false,
+          fontScale: state.prefs.fontScale || 'md',
+          appLockPin: state.prefs.appLockPin || '',
+          appLockEnabled: Boolean(state.prefs.appLockEnabled && state.prefs.appLockPin)
+        };
+      }
+      function getOrderedDayIndices() {
+        return getPrefs().weekStart === 'sun' ? [6,0,1,2,3,4,5] : [0,1,2,3,4,5,6];
+      }
       function getDeviceMyKidId() {
         try { return localStorage.getItem(MY_KID_KEY) || ''; } catch (e) { return ''; }
       }
@@ -883,6 +938,8 @@
         } catch (e) {}
       }
       function burstConfetti(x, y) {
+        if (typeof getPrefs === 'function' && getPrefs().celebration === false) return;
+        try { if (navigator.vibrate) navigator.vibrate(25); } catch (e) {}
         const colors = ['#4f46e5', '#10b981', '#f59e0b', '#ec4899', '#38bdf8'];
         for (let i = 0; i < 18; i++) {
           const d = document.createElement('div');
@@ -1139,6 +1196,15 @@
         document.documentElement.setAttribute('data-theme', state.theme || 'light');
         const btn = document.getElementById('themeToggleBtn');
         if (btn) btn.textContent = state.theme === 'dark' ? '☀️' : '🌙';
+        if (typeof getPrefs === 'function') {
+          const prefs = getPrefs();
+          const acc = ACCENT_COLORS.find(c => c.id === prefs.accentColor) || ACCENT_COLORS[0];
+          document.documentElement.style.setProperty('--primary', acc.id);
+          document.documentElement.style.setProperty('--primary-soft', acc.soft);
+          document.body.classList.remove('font-scale-sm', 'font-scale-lg', 'large-font-mode');
+          if (prefs.fontScale === 'sm') document.body.classList.add('font-scale-sm');
+          else if (prefs.fontScale === 'lg') document.body.classList.add('font-scale-lg', 'large-font-mode');
+        }
       }
 
       function showToast(msg) {
@@ -1364,7 +1430,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           ui.setupRoutine = { mode: 'weekday_separate_weekend_one', customDays: [0,1,2,3,4], items: [] };
         }
         if (!ui.setupDraft) {
-          ui.setupDraft = { kidName: '', pin: '', pinConfirm: '', routineTitle: '', routineBook: '', joinCode: '', parentModeEnabled: true };
+          ui.setupDraft = { kidName: '', pin: '', pinConfirm: '', routineTitle: '', routineBook: '', joinCode: '', parentModeEnabled: true, adminLabel: '부모님' };
         }
         function snapshotSetupDraft() {
           const kEl = document.getElementById('setupKidNameInput');
@@ -1374,6 +1440,8 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           const p2El = document.getElementById('setupPinConfirmInput');
           const rtEl = document.getElementById('setupRoutineTitle');
           const rbEl = document.getElementById('setupRoutineBook');
+          const alEl = document.getElementById('setupAdminLabelInput');
+          if (alEl) ui.setupDraft.adminLabel = alEl.value;
           const jcEl = document.getElementById('joinFamilyCodeInput');
           if (kEl) ui.setupDraft.kidName = kEl.value;
           if (p1El) ui.setupDraft.pin = p1El.value;
@@ -1424,24 +1492,33 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
               </div>
 
               <div class="card" style="box-shadow:none; background:var(--surface-soft);">
-                <h3 style="margin:0 0 8px; font-size:16px;">2. 관리자 확인 핀 설정</h3>
+                <h3 style="margin:0 0 8px; font-size:16px;">2. 확인 역할 호칭 &amp; 핀 설정</h3>
+                <div style="margin-bottom:10px;">
+                  <div class="muted" style="font-size:12px; margin-bottom:6px;">확인해 주는 분 호칭 (선택하거나 아래에 바로 입력하세요)</div>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:8px;">
+                    ${ADMIN_LABEL_PRESETS.map(lbl => `
+                      <button type="button" class="tab-pill ${(ui.setupDraft.adminLabel || '부모님') === lbl ? 'active' : ''}" data-setup-admin-preset="${escapeHtml(lbl)}">${escapeHtml(lbl)}</button>
+                    `).join('')}
+                  </div>
+                  <input type="text" id="setupAdminLabelInput" placeholder="원하는 호칭 직접 입력 (예: 부모님, 코치, 선생님)" value="${escapeHtml(ui.setupDraft.adminLabel || '부모님')}" />
+                </div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-                  <button type="button" class="tab-pill ${ui.setupDraft.parentModeEnabled !== false ? 'active' : ''}" data-setup-parent-mode="on">🛡️ 관리자 확인 켜기</button>
+                  <button type="button" class="tab-pill ${ui.setupDraft.parentModeEnabled !== false ? 'active' : ''}" data-setup-parent-mode="on">🛡️ ${escapeHtml(getAdminLabel(ui.setupDraft.adminLabel))} 확인 켜기</button>
                   <button type="button" class="tab-pill ${ui.setupDraft.parentModeEnabled === false ? 'active' : ''}" data-setup-parent-mode="off">🙋 혼자 쓰기</button>
                 </div>
                 ${ui.setupDraft.parentModeEnabled !== false ? `
                   <p class="muted" style="margin:0 0 10px;">한글·영문·숫자 모두 사용할 수 있어요. 실수 방지를 위해 두 번 입력해 주세요.</p>
                   <div class="pin-input-wrap" style="margin-bottom:8px;">
-                    <input type="password" id="setupPinInput" placeholder="관리자 PIN 직접 입력" autocomplete="off" value="${escapeHtml(ui.setupDraft.pin)}" />
+                    <input type="password" id="setupPinInput" placeholder="${escapeHtml(getAdminLabel(ui.setupDraft.adminLabel))} PIN 직접 입력" autocomplete="off" value="${escapeHtml(ui.setupDraft.pin)}" />
                     <button type="button" class="eye-toggle" id="setupPinEyeBtn" aria-label="PIN 보이기/숨기기">👁️</button>
                   </div>
                   <div class="pin-input-wrap">
-                    <input type="password" id="setupPinConfirmInput" placeholder="관리자 PIN 한 번 더 입력" autocomplete="off" value="${escapeHtml(ui.setupDraft.pinConfirm)}" />
+                    <input type="password" id="setupPinConfirmInput" placeholder="${escapeHtml(getAdminLabel(ui.setupDraft.adminLabel))} PIN 한 번 더 입력" autocomplete="off" value="${escapeHtml(ui.setupDraft.pinConfirm)}" />
                     <button type="button" class="eye-toggle" id="setupPinConfirmEyeBtn" aria-label="PIN 확인 보이기/숨기기">👁️</button>
                   </div>
                 ` : `
                   <div style="padding:10px 12px; border-radius:10px; background:var(--surface-solid); border:1px solid var(--border); font-size:12.5px; color:var(--text-muted);">
-                    🙋 <strong>혼자 쓰는 플랜 모드</strong>로 시작해요.<br/>관리자 승인 없이 직접 계획을 세우고 바로 완료 체크할 수 있고, 나중에 원할 때 언제든 상단 버튼이나 설정에서 관리자 확인을 켜고 PIN을 설정할 수 있어요.
+                    🙋 <strong>혼자 쓰는 플랜 모드</strong>로 시작해요.<br/>별도 승인 없이 직접 계획을 세우고 바로 완료 체크할 수 있고, 나중에 원할 때 언제든 상단 버튼이나 설정에서 ${escapeHtml(getAdminLabel(ui.setupDraft.adminLabel))} 확인을 켜고 PIN을 설정할 수 있어요.
                   </div>
                 `}
                 <div class="error-banner" id="setupError"></div>
@@ -1605,6 +1682,17 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             else { pinInp.type = 'password'; eyeBtn.textContent = '👁️'; }
           });
         }
+        document.querySelectorAll('[data-setup-admin-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            snapshotSetupDraft();
+            ui.setupDraft.adminLabel = btn.getAttribute('data-setup-admin-preset');
+            renderSetup('');
+          });
+        });
+        const salInp = document.getElementById('setupAdminLabelInput');
+        if (salInp) salInp.addEventListener('input', () => {
+          ui.setupDraft.adminLabel = salInp.value;
+        });
         document.querySelectorAll('[data-setup-parent-mode]').forEach(btn => {
           btn.addEventListener('click', () => {
             snapshotSetupDraft();
@@ -1647,6 +1735,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           state.initialized = true;
           state.familyId = state.familyId || ('fam_' + Math.random().toString(36).slice(2, 10));
           state.familyJoinCode = 'FAM' + Math.random().toString(36).slice(2, 6).toUpperCase();
+          state.adminLabel = getAdminLabel(ui.setupDraft.adminLabel);
           state.parentModeEnabled = useParentMode;
           state.parentPin = useParentMode ? pin : '';
           state.parentPinHash = useParentMode ? await hashPin(pin) : '';
@@ -1672,7 +1761,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             return k;
           });
           saveRecentKidNames(ui.setupKids.map(x => typeof x === 'string' ? x : x.name));
-          ui.setupDraft = { kidName: '', pin: '', pinConfirm: '', routineTitle: '', routineBook: '', joinCode: '', parentModeEnabled: true };
+          ui.setupDraft = { kidName: '', pin: '', pinConfirm: '', routineTitle: '', routineBook: '', joinCode: '', parentModeEnabled: true, adminLabel: '부모님' };
           const curRole = ui.view === 'parent' ? 'parent' : 'kid';
           state.notifications = (state.notifications || []).filter(n => (n.targetRole || 'kid') !== curRole);
           safeWriteState(state);
@@ -1803,11 +1892,9 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           })()}
           ${(() => {
             const hr = new Date().getHours();
-            const dismissed = ui.nightBannerDismissedDate === todayISO();
-            if (hr >= 20 && !dismissed) {
+            if (hr >= 20 && getPrefs().nightBanner !== false) {
               return `<div class="night-reminder-banner">
                 <div style="font-size:13.5px; font-weight:700;">🌙 오늘 밤 계획 확인 시간! 남은 할 일을 체크하고 내일 준비를 해볼까요?</div>
-                <button type="button" class="btn btn-sm" id="dismissNightBannerBtn">확인했어요</button>
               </div>`;
             }
             return '';
@@ -1824,7 +1911,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             <div class="section-header">
               <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
                 <h2 class="section-title">🎒 ${escapeHtml(kid.name)}</h2>
-                ${isParentModeEnabled() ? `<button type="button" class="btn btn-sm" id="kidDisableParentModeBtn" title="PIN 입력 후 관리자 확인 끄기">🔓 관리자 확인 끄기</button>` : ''}
+                ${isParentModeEnabled() ? `<button type="button" class="btn btn-sm" id="kidDisableParentModeBtn" title="PIN 입력 후 ${escapeHtml(getAdminLabel())} 확인 끄기">🔓 ${escapeHtml(getAdminLabel())} 확인 끄기</button>` : ''}
               </div>
               <div class="tabs-bar" style="margin-bottom:0;">
                 <button type="button" class="tab-pill ${ui.kidSubTab === 'plan' ? 'active' : ''}" data-kid-tab="plan">요일별 계획</button>
@@ -1851,8 +1938,10 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         if (smBtn) smBtn.addEventListener('click', () => { ui.soundMuted = !ui.soundMuted; render(); });
         const lfBtn = document.getElementById('toggleLargeFontBtn');
         if (lfBtn) lfBtn.addEventListener('click', () => {
-          document.body.classList.toggle('large-font-mode');
-          showToast(document.body.classList.contains('large-font-mode') ? '큰 글씨 모드를 켰어요.' : '기본 글씨 크기로 돌아왔어요.');
+          if (!state.prefs) state.prefs = {};
+          state.prefs.fontScale = getPrefs().fontScale === 'lg' ? 'md' : 'lg';
+          safeWriteState(state); applyTheme();
+          showToast(state.prefs.fontScale === 'lg' ? '큰 글씨 모드를 켰어요.' : '기본 글씨 크기로 돌아왔어요.');
         });
         const liveMascotBox = document.getElementById('kidMascotLiveImgs');
         if (liveMascotBox) liveMascotBox.addEventListener('click', () => {
@@ -1860,8 +1949,6 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           showToast(msgs[Math.floor(Math.random() * msgs.length)]);
           burstConfetti(window.innerWidth / 2, 180);
         });
-        const dnb = document.getElementById('dismissNightBannerBtn');
-        if (dnb) dnb.addEventListener('click', () => { ui.nightBannerDismissedDate = todayISO(); render(); });
         const kdpBtn = document.getElementById('kidDisableParentModeBtn');
         if (kdpBtn) kdpBtn.addEventListener('click', openParentDisableModal);
         document.querySelectorAll('[data-kid-tab]').forEach(btn => {
@@ -1912,7 +1999,8 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
                 <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${pToday.pct}%;"></div></div>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:8px; align-items:center;">
                   <span class="muted" style="font-size:12px;">이번 주 도장판:</span>
-                  ${DAYS.map((d, i) => {
+                  ${getOrderedDayIndices().map(i => {
+                    const d = DAYS[i];
                     const pr = computeKidProgress(kid, i);
                     const ok = pr.total > 0 && pr.done === pr.total;
                     return `<span class="status-pill ${ok ? 'status-approved' : 'status-todo'}" style="padding:2px 8px; font-size:11.5px;">${d} ${ok ? '✅' : '⭕'}</span>`;
@@ -1922,12 +2010,14 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             `;
           })()}
           <div class="day-tabs">
-            ${DAYS.map((d, i) => `
+            ${getOrderedDayIndices().map(i => {
+              const d = DAYS[i];
+              return `
               <button type="button" class="day-btn ${i === dayIdx ? 'active' : ''}" data-select-day="${i}">
                 <span>${d}</span>
                 <span class="day-count">${(kid.plans[i] || []).length}개</span>
               </button>
-            `).join('')}
+            `; }).join('')}
           </div>
 
           <div class="section-header">
@@ -2926,7 +3016,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
       }
 
       function renderParentView(enterClass) {
-        document.getElementById('topbarSub').textContent = '관리자 화면';
+        document.getElementById('topbarSub').textContent = `${getAdminLabel()} 화면`;
         const { checkPending, draftPending, changePending } = collectPendingApprovals();
         const totalPending = checkPending.length + draftPending.length + changePending.length;
         if (totalPending === 0 && ui.parentSubTab === 'approvals') ui.parentSubTab = 'today';
@@ -2938,7 +3028,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
               <div style="display:flex; align-items:center; gap:10px;">
                 ${activeKid ? renderMiniMascot(activeKid) : ''}
                 <div>
-                  <h2 class="section-title">🛡️ 관리자 화면</h2>
+                  <h2 class="section-title">🛡️ ${escapeHtml(getAdminLabel())} 화면</h2>
                   <span class="muted">${activeKid ? `${escapeHtml(activeKid.name)} 구성원 관리 중 · ` : ''}승인 대기가 있으면 가장 먼저 보여드려요.</span>
                 </div>
               </div>
@@ -4002,56 +4092,206 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         const body = document.getElementById('settingsModalBody');
         if (!body) return;
         const myId = getDeviceMyKidId();
-        const myKid = myId ? getKid(myId) : null;
+        const myKid = (myId && getKid(myId)) || getKid(ui.activeKidId) || (state.kids && state.kids[0]) || null;
         const isDark = state.theme === 'dark';
-        const isLargeFont = document.body.classList.contains('large-font-mode');
         const pEnabled = isParentModeEnabled();
+        const prefs = getPrefs();
+        const lbl = getAdminLabel();
+        const cloudTxt = document.getElementById('cloudStatusBadge') ? document.getElementById('cloudStatusBadge').textContent : '';
         body.innerHTML = `
           <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
-            <div style="font-weight:800; font-size:14px; margin-bottom:6px;">👤 현재 사용자</div>
-            <div class="muted" style="font-size:13px; margin-bottom:8px;">
-              ${state.initialized ? (myKid ? `현재 기기: <strong>${escapeHtml(myKid.name)}</strong> (총 ${state.kids.length}명 등록됨)` : `총 ${state.kids.length}명 등록됨`) : '초기 설정 전입니다.'}
-            </div>
-            ${state.initialized && state.kids.length > 1 ? `
-              <button type="button" class="btn btn-sm" id="settingsSwitchUserBtn">🔄 이 기기 사용자 다시 선택</button>
-            ` : ''}
-          </div>
-
-          <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
-            <div style="font-weight:800; font-size:14px; margin-bottom:6px;">🛡️ 관리자 확인 모드</div>
-            <div class="muted" style="font-size:13px; margin-bottom:8px;">
-              현재 상태: <strong>${pEnabled ? '켜짐 (PIN 보호)' : '꺼짐 (혼자 쓰기)'}</strong>
-            </div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              ${state.initialized ? (pEnabled
-                ? `<button type="button" class="btn btn-sm btn-danger" id="settingsDisableParentBtn">🔓 PIN 입력 후 끄기</button>`
-                : `<button type="button" class="btn btn-sm btn-primary" id="settingsEnableParentBtn">🛡️ 관리자 확인 켜기</button>`
-              ) : '<span class="muted" style="font-size:12px;">초기 설정 후 변경할 수 있어요.</span>'}
-            </div>
-          </div>
-
-          <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
-            <div style="font-weight:800; font-size:14px; margin-bottom:8px;">🎨 화면 · 사용 환경</div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <div style="font-weight:800; font-size:14px; margin-bottom:8px;">🎨 화면 · 알림 · 스타일</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
               <button type="button" class="btn btn-sm" id="settingsThemeBtn">${isDark ? '☀️ 라이트 모드' : '🌙 다크 모드'}</button>
-              <button type="button" class="btn btn-sm" id="settingsLargeFontBtn">${isLargeFont ? '가 기본 글씨' : '가+ 큰 글씨'}</button>
+              <button type="button" class="btn btn-sm" id="settingsNightBannerBtn">${prefs.nightBanner ? '🌙 밤 안내(20시) 켜짐' : '🌙 밤 안내(20시) 꺼짐'}</button>
+              <button type="button" class="btn btn-sm" id="settingsCelebrationBtn">${prefs.celebration ? '🎉 축하 폭죽·진동 켜짐' : '🎉 축하 효과 꺼짐'}</button>
               <button type="button" class="btn btn-sm" id="settingsSoundBtn">${ui.soundMuted ? '🔇 효과음 꺼짐' : '🔊 효과음 켜짐'}</button>
             </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <span class="muted" style="font-size:12.5px;">강조 색상</span>
+              <div style="display:flex; gap:6px; align-items:center;">
+                ${ACCENT_COLORS.map(c => `<button type="button" class="accent-swatch ${prefs.accentColor === c.id ? 'active' : ''}" data-accent-pick="${c.id}" title="${c.name}" style="background:${c.id};"></button>`).join('')}
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+              <span class="muted" style="font-size:12.5px;">글자 크기</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="tab-pill ${prefs.fontScale === 'sm' ? 'active' : ''}" data-font-scale="sm">작게</button>
+                <button type="button" class="tab-pill ${prefs.fontScale === 'md' ? 'active' : ''}" data-font-scale="md">보통</button>
+                <button type="button" class="tab-pill ${prefs.fontScale === 'lg' ? 'active' : ''}" data-font-scale="lg">크게</button>
+              </div>
+            </div>
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+              <span class="muted" style="font-size:12.5px;">요일 시작 기준</span>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="tab-pill ${prefs.weekStart === 'mon' ? 'active' : ''}" data-week-start="mon">월요일 시작</button>
+                <button type="button" class="tab-pill ${prefs.weekStart === 'sun' ? 'active' : ''}" data-week-start="sun">일요일 시작</button>
+              </div>
+            </div>
           </div>
 
           <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
-            <div style="font-weight:800; font-size:14px; margin-bottom:8px;">💾 데이터 · 계정</div>
+            <div style="font-weight:800; font-size:14px; margin-bottom:8px;">🛡️ 역할 호칭 · 보안 · 프로필</div>
+            <div style="margin-bottom:10px;">
+              <div class="muted" style="font-size:12px; margin-bottom:6px;">확인해 주는 분 호칭 (현재: <strong>${escapeHtml(lbl)}</strong>)</div>
+              <div style="display:flex; gap:5px; flex-wrap:wrap; margin-bottom:6px;">
+                ${ADMIN_LABEL_PRESETS.map(p => `<button type="button" class="tab-pill ${lbl === p ? 'active' : ''}" data-settings-admin-preset="${escapeHtml(p)}">${escapeHtml(p)}</button>`).join('')}
+              </div>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="settingsAdminLabelInput" value="${escapeHtml(lbl)}" placeholder="호칭 직접 입력" style="flex:1; padding:6px 10px; font-size:13px;" />
+                <button type="button" class="btn btn-sm btn-primary" id="settingsSaveAdminLabelBtn">적용</button>
+              </div>
+            </div>
+
+            ${state.initialized ? `
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                ${pEnabled
+                  ? `<button type="button" class="btn btn-sm btn-danger" id="settingsDisableParentBtn">🔓 ${escapeHtml(lbl)} 확인 끄기 (PIN)</button>`
+                  : `<button type="button" class="btn btn-sm btn-primary" id="settingsEnableParentBtn">🛡️ ${escapeHtml(lbl)} 확인 켜기</button>`
+                }
+                ${state.kids.length > 1 ? `<button type="button" class="btn btn-sm" id="settingsSwitchUserBtn">🔄 이 기기 사용자 전환</button>` : ''}
+              </div>
+
+              ${pEnabled ? `
+                <div style="padding:8px 10px; border-radius:10px; background:var(--surface-solid); border:1px solid var(--border); margin-bottom:10px;">
+                  <div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">🔑 ${escapeHtml(lbl)} PIN 변경</div>
+                  <div style="display:grid; gap:6px;">
+                    <input type="password" id="settingsOldPinInp" placeholder="현재 PIN" style="padding:6px 10px; font-size:12.5px;" />
+                    <input type="password" id="settingsNewPinInp" placeholder="새 PIN" style="padding:6px 10px; font-size:12.5px;" />
+                    <button type="button" class="btn btn-sm" id="settingsChangePinBtn">PIN 변경 저장</button>
+                  </div>
+                </div>
+              ` : ''}
+
+              <div style="padding:8px 10px; border-radius:10px; background:var(--surface-solid); border:1px solid var(--border); margin-bottom:10px;">
+                <div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">🔒 개인 화면 잠금 PIN ${prefs.appLockEnabled ? '(켜짐)' : '(꺼짐)'}</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <input type="password" id="settingsAppLockPinInp" placeholder="개인 잠금 PIN (4자리 이상 권장)" style="flex:1; min-width:130px; padding:6px 10px; font-size:12.5px;" />
+                  <button type="button" class="btn btn-sm btn-primary" id="settingsSaveAppLockBtn">${prefs.appLockEnabled ? '변경' : '잠금 켜기'}</button>
+                  ${prefs.appLockEnabled ? `<button type="button" class="btn btn-sm" id="settingsLockNowBtn">🔒 잠그기</button><button type="button" class="btn btn-sm btn-danger" id="settingsDisableAppLockBtn">해제</button>` : ''}
+                </div>
+              </div>
+
+              ${myKid ? `
+                <div style="padding:8px 10px; border-radius:10px; background:var(--surface-solid); border:1px solid var(--border); margin-bottom:10px;">
+                  <div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">👤 내 프로필 수정</div>
+                  <div style="display:grid; gap:6px;">
+                    <div style="display:flex; gap:6px;">
+                      <input type="text" id="settingsProfileNameInp" value="${escapeHtml(myKid.name)}" placeholder="이름" style="flex:1; padding:6px 10px; font-size:12.5px;" />
+                      <input type="text" id="settingsProfileNickInp" value="${escapeHtml(myKid.nickname || '')}" placeholder="닉네임" style="flex:1; padding:6px 10px; font-size:12.5px;" />
+                    </div>
+                    <div style="display:flex; gap:5px; flex-wrap:wrap; align-items:center;">
+                      ${Object.keys(MASCOT_LABELS).map(mk => `<button type="button" class="tab-pill ${myKid.mascot === mk ? 'active' : ''}" data-settings-mascot="${mk}">${escapeHtml(MASCOT_LABELS[mk])}</button>`).join('')}
+                      <button type="button" class="btn btn-sm btn-primary" id="settingsSaveProfileBtn" style="margin-left:auto;">프로필 저장</button>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+
+              ${state.familyJoinCode ? `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 10px; border-radius:10px; background:var(--surface-solid); border:1px solid var(--border);">
+                  <div style="font-size:12.5px;">가족 연결 코드: <strong style="color:var(--primary); letter-spacing:0.08em;">${escapeHtml(state.familyJoinCode)}</strong></div>
+                  <button type="button" class="btn btn-sm" id="settingsCopyJoinCodeBtn">📋 복사</button>
+                </div>
+              ` : ''}
+            ` : '<div class="muted" style="font-size:12px;">초기 설정을 완료하면 보안·프로필 옵션이 열립니다.</div>'}
+          </div>
+
+          <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
+            <div style="font-weight:800; font-size:14px; margin-bottom:8px;">💾 데이터 · 루틴 · 앱 정보</div>
+            ${state.initialized && myKid ? `
+              <div style="padding:8px 10px; border-radius:10px; background:var(--surface-solid); border:1px solid var(--border); margin-bottom:10px;">
+                <div style="font-size:12.5px; font-weight:700; margin-bottom:6px;">📅 기본 루틴 빠른 추가 (${escapeHtml(myKid.name)})</div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <select id="settingsRoutineScope" style="padding:6px 8px; font-size:12.5px;">
+                    <option value="all">월~일 매일</option>
+                    <option value="weekday">월~금 평일만</option>
+                    <option value="weekend">토·일 주말만</option>
+                  </select>
+                  <input type="text" id="settingsRoutineTitleInp" placeholder="루틴 제목 (예: 영단어 20개)" style="flex:1; min-width:130px; padding:6px 10px; font-size:12.5px;" />
+                  <button type="button" class="btn btn-sm btn-primary" id="settingsAddRoutineBtn">추가</button>
+                </div>
+              </div>
+              <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
+                <button type="button" class="btn btn-sm" id="settingsClearDoneBtn">🧹 완료한 계획만 비우기</button>
+                <button type="button" class="btn btn-sm" id="settingsExportJsonBtn">💾 백업 저장 (.json)</button>
+                <label class="btn btn-sm" style="cursor:pointer;">📂 백업 복원<input type="file" id="settingsImportJsonInput" accept="application/json" style="display:none;" /></label>
+              </div>
+            ` : ''}
+            <div class="muted" style="font-size:12px; margin-bottom:10px;">
+              버전: <strong>${APP_VERSION}</strong> · 캐시: <code>${CACHE_NAME}</code>${cloudTxt ? ' · ' + escapeHtml(cloudTxt) : ''}
+            </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${state.initialized ? `<button type="button" class="btn btn-sm" id="settingsLogoutBtn">🚪 로그아웃</button>` : ''}
               <button type="button" class="btn btn-sm btn-danger" id="settingsResetBtn">🗑️ 데이터 초기화</button>
             </div>
           </div>
         `;
+
+        // Bind Settings events
+        document.getElementById('settingsThemeBtn').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          safeWriteState(state); applyTheme(); renderSettingsModal();
+        });
+        document.getElementById('settingsNightBannerBtn').addEventListener('click', () => {
+          if (!state.prefs) state.prefs = {};
+          state.prefs.nightBanner = !getPrefs().nightBanner;
+          safeWriteState(state); render(); renderSettingsModal();
+        });
+        document.getElementById('settingsCelebrationBtn').addEventListener('click', () => {
+          if (!state.prefs) state.prefs = {};
+          state.prefs.celebration = !getPrefs().celebration;
+          safeWriteState(state); renderSettingsModal();
+        });
+        document.getElementById('settingsSoundBtn').addEventListener('click', () => {
+          ui.soundMuted = !ui.soundMuted;
+          render(); renderSettingsModal();
+        });
+        document.querySelectorAll('[data-accent-pick]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!state.prefs) state.prefs = {};
+            state.prefs.accentColor = btn.getAttribute('data-accent-pick');
+            safeWriteState(state); applyTheme(); renderSettingsModal();
+          });
+        });
+        document.querySelectorAll('[data-font-scale]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!state.prefs) state.prefs = {};
+            state.prefs.fontScale = btn.getAttribute('data-font-scale');
+            safeWriteState(state); applyTheme(); renderSettingsModal();
+          });
+        });
+        document.querySelectorAll('[data-week-start]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!state.prefs) state.prefs = {};
+            state.prefs.weekStart = btn.getAttribute('data-week-start');
+            safeWriteState(state); render(); renderSettingsModal();
+          });
+        });
+        document.querySelectorAll('[data-settings-admin-preset]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.adminLabel = btn.getAttribute('data-settings-admin-preset');
+            safeWriteState(state);
+            if (fbDb && state.familyId) pushFamilyToCloud();
+            render(); renderSettingsModal();
+            showToast(`호칭이 "${state.adminLabel}"(으)로 변경되었어요.`);
+          });
+        });
+        document.getElementById('settingsSaveAdminLabelBtn').addEventListener('click', () => {
+          const val = document.getElementById('settingsAdminLabelInput').value.trim();
+          if (!val) { showToast('호칭을 입력해 주세요.'); return; }
+          state.adminLabel = val;
+          safeWriteState(state);
+          if (fbDb && state.familyId) pushFamilyToCloud();
+          render(); renderSettingsModal();
+          showToast(`호칭이 "${val}"(으)로 변경되었어요.`);
+        });
+
         const swBtn = document.getElementById('settingsSwitchUserBtn');
         if (swBtn) swBtn.addEventListener('click', () => {
           if (isParentModeEnabled() && ui.view !== 'parent') {
             document.getElementById('settingsModal').classList.remove('open');
-            showToast('가족 간 프로필 전환은 관리자 화면에서 PIN 확인 후 할 수 있어요.');
+            showToast(`가족 간 프로필 전환은 ${getAdminLabel()} 화면에서 PIN 확인 후 할 수 있어요.`);
             openPinModal();
             return;
           }
@@ -4070,18 +4310,134 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           document.getElementById('settingsModal').classList.remove('open');
           openParentDisableModal();
         });
-        document.getElementById('settingsThemeBtn').addEventListener('click', () => {
-          state.theme = state.theme === 'dark' ? 'light' : 'dark';
-          safeWriteState(state); applyTheme(); renderSettingsModal();
-        });
-        document.getElementById('settingsLargeFontBtn').addEventListener('click', () => {
-          document.body.classList.toggle('large-font-mode');
+        const chPinBtn = document.getElementById('settingsChangePinBtn');
+        if (chPinBtn) chPinBtn.addEventListener('click', async () => {
+          const oldP = document.getElementById('settingsOldPinInp').value.trim();
+          const newP = document.getElementById('settingsNewPinInp').value.trim();
+          const oldHash = oldP ? await hashPin(oldP) : '';
+          const ok = oldP && (oldP === String(state.parentPin) || (state.parentPinHash && oldHash === state.parentPinHash));
+          if (!ok) { showToast('현재 PIN이 맞지 않아요.'); return; }
+          if (!newP) { showToast('새 PIN을 입력해 주세요.'); return; }
+          state.parentPin = newP;
+          state.parentPinHash = await hashPin(newP);
+          safeWriteState(state);
+          if (fbDb && state.familyId) pushFamilyToCloud();
+          showToast(`${getAdminLabel()} PIN을 변경했어요!`);
           renderSettingsModal();
         });
-        document.getElementById('settingsSoundBtn').addEventListener('click', () => {
-          ui.soundMuted = !ui.soundMuted;
+        const saveAppLockBtn = document.getElementById('settingsSaveAppLockBtn');
+        if (saveAppLockBtn) saveAppLockBtn.addEventListener('click', () => {
+          const p = document.getElementById('settingsAppLockPinInp').value.trim();
+          if (!p) { showToast('개인 잠금 PIN을 입력해 주세요.'); return; }
+          if (!state.prefs) state.prefs = {};
+          state.prefs.appLockPin = p;
+          state.prefs.appLockEnabled = true;
+          ui.appUnlocked = true;
+          safeWriteState(state);
+          showToast('개인 화면 잠금 PIN이 설정되었어요.');
           renderSettingsModal();
         });
+        const lockNowBtn = document.getElementById('settingsLockNowBtn');
+        if (lockNowBtn) lockNowBtn.addEventListener('click', () => {
+          ui.appUnlocked = false;
+          document.getElementById('settingsModal').classList.remove('open');
+          openAppLockOverlay();
+        });
+        const disAppLockBtn = document.getElementById('settingsDisableAppLockBtn');
+        if (disAppLockBtn) disAppLockBtn.addEventListener('click', () => {
+          if (!state.prefs) state.prefs = {};
+          state.prefs.appLockEnabled = false;
+          state.prefs.appLockPin = '';
+          safeWriteState(state);
+          showToast('개인 화면 잠금을 해제했어요.');
+          renderSettingsModal();
+        });
+
+        document.querySelectorAll('[data-settings-mascot]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (!myKid) return;
+            myKid.mascot = btn.getAttribute('data-settings-mascot');
+            safeWriteState(state); render(); renderSettingsModal();
+          });
+        });
+        const saveProfBtn = document.getElementById('settingsSaveProfileBtn');
+        if (saveProfBtn && myKid) saveProfBtn.addEventListener('click', () => {
+          const nm = document.getElementById('settingsProfileNameInp').value.trim();
+          const nk = document.getElementById('settingsProfileNickInp').value.trim();
+          if (!nm) { showToast('이름을 입력해 주세요.'); return; }
+          myKid.name = nm;
+          myKid.nickname = nk;
+          safeWriteState(state);
+          if (fbDb && state.familyId) pushFamilyToCloud();
+          render(); renderSettingsModal();
+          showToast('프로필을 저장했어요!');
+        });
+        const copyJoinBtn = document.getElementById('settingsCopyJoinCodeBtn');
+        if (copyJoinBtn) copyJoinBtn.addEventListener('click', async () => {
+          try { await navigator.clipboard.writeText(state.familyJoinCode); showToast('가족 연결 코드를 복사했어요!'); }
+          catch (e) { showToast('코드: ' + state.familyJoinCode); }
+        });
+        const addRoutBtn = document.getElementById('settingsAddRoutineBtn');
+        if (addRoutBtn && myKid) addRoutBtn.addEventListener('click', () => {
+          const scope = document.getElementById('settingsRoutineScope').value;
+          const title = document.getElementById('settingsRoutineTitleInp').value.trim();
+          if (!title) { showToast('루틴 제목을 입력해 주세요.'); return; }
+          const days = scope === 'all' ? [0,1,2,3,4,5,6] : (scope === 'weekday' ? [0,1,2,3,4] : [5,6]);
+          days.forEach(dIdx => {
+            myKid.plans[dIdx].push({
+              id: uid('task'), title, book: '', prevPage: 0, lastPage: '',
+              approvalStatus: 'approved', checkStatus: 'todo', parentNote: '', createdBy: 'parent'
+            });
+          });
+          safeWriteState(state);
+          if (fbDb && state.familyId) pushFamilyToCloud();
+          render(); renderSettingsModal();
+          showToast('선택한 요일에 기본 루틴을 추가했어요!');
+        });
+        const clearDoneBtn = document.getElementById('settingsClearDoneBtn');
+        if (clearDoneBtn && myKid) clearDoneBtn.addEventListener('click', () => {
+          let removed = 0;
+          [0,1,2,3,4,5,6].forEach(dIdx => {
+            const before = (myKid.plans[dIdx] || []).length;
+            myKid.plans[dIdx] = (myKid.plans[dIdx] || []).filter(t => t.checkStatus !== 'kid_checked' && t.checkStatus !== 'parent_approved');
+            removed += (before - myKid.plans[dIdx].length);
+          });
+          safeWriteState(state);
+          if (fbDb && state.familyId) pushFamilyToCloud();
+          render();
+          showToast(removed > 0 ? `완료한 계획 ${removed}개를 비웠어요.` : '비울 완료 항목이 없어요.');
+        });
+        const expBtn = document.getElementById('settingsExportJsonBtn');
+        if (expBtn) expBtn.addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = `today-plan-backup-${todayISO()}.json`;
+          a.click();
+          showToast('백업 파일을 저장했어요.');
+        });
+        const impInp = document.getElementById('settingsImportJsonInput');
+        if (impInp) impInp.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            try {
+              const parsed = JSON.parse(r.result);
+              if (!parsed || !Array.isArray(parsed.kids)) throw new Error('invalid');
+              state = parsed;
+              safeWriteState(state);
+              if (fbDb && state.familyId) pushFamilyToCloud();
+              document.getElementById('settingsModal').classList.remove('open');
+              render();
+              showToast('백업 데이터를 복원했어요!');
+            } catch (err) {
+              showToast('올바른 백업 JSON 파일이 아니에요.');
+            }
+          };
+          r.readAsText(f);
+        });
+
         const loBtn = document.getElementById('settingsLogoutBtn');
         if (loBtn) loBtn.addEventListener('click', () => {
           document.getElementById('settingsModal').classList.remove('open');
@@ -4092,6 +4448,37 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           document.getElementById('resetModal').classList.add('open');
         });
       }
+
+      function openAppLockOverlay() {
+        const ov = document.getElementById('appLockOverlay');
+        const inp = document.getElementById('appLockVerifyInput');
+        const err = document.getElementById('appLockError');
+        if (!ov || !inp) return;
+        inp.value = ''; inp.type = 'password';
+        document.getElementById('appLockEyeBtn').textContent = '👁️';
+        err.textContent = ''; err.classList.remove('visible');
+        ov.classList.add('open');
+        setTimeout(() => inp.focus(), 50);
+      }
+      document.getElementById('appLockEyeBtn').addEventListener('click', () => {
+        const inp = document.getElementById('appLockVerifyInput'), eye = document.getElementById('appLockEyeBtn');
+        if (inp.type === 'password') { inp.type = 'text'; eye.textContent = '🙈'; } else { inp.type = 'password'; eye.textContent = '👁️'; }
+      });
+      document.getElementById('appLockForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('appLockVerifyInput');
+        const err = document.getElementById('appLockError');
+        const card = document.getElementById('appLockCard');
+        if (inp.value.trim() === getPrefs().appLockPin) {
+          ui.appUnlocked = true;
+          document.getElementById('appLockOverlay').classList.remove('open');
+          showToast('잠금이 해제되었어요.');
+        } else {
+          err.textContent = '개인 PIN이 맞지 않아요.';
+          err.classList.add('visible');
+          card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+        }
+      });
       document.getElementById('openSettingsBtn').addEventListener('click', () => {
         renderSettingsModal();
         document.getElementById('settingsModal').classList.add('open');
@@ -4116,16 +4503,16 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         const pmBtn = document.getElementById('parentModeBtn');
         if (pmBtn) {
           if (!state.initialized) {
-            pmBtn.textContent = '관리자 화면';
+            pmBtn.textContent = getAdminLabel() + ' 화면';
             pmBtn.className = 'btn btn-primary btn-sm';
           } else if (!isParentModeEnabled()) {
-            pmBtn.textContent = '🛡️ 관리자 확인 켜기';
+            pmBtn.textContent = '🛡️ ' + getAdminLabel() + ' 확인 켜기';
             pmBtn.className = 'btn btn-sm';
           } else if (ui.view === 'parent') {
             pmBtn.textContent = '🎒 내 화면으로';
             pmBtn.className = 'btn btn-yellow btn-sm';
           } else {
-            pmBtn.textContent = '관리자 화면';
+            pmBtn.textContent = getAdminLabel() + ' 화면';
             pmBtn.className = 'btn btn-primary btn-sm';
           }
         }
@@ -4148,6 +4535,9 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         else if (ui.view === 'parent') renderParentView(enterClass);
       }
       render();
+      if (state.initialized && getPrefs().appLockEnabled && !ui.appUnlocked) {
+        openAppLockOverlay();
+      }
       initFirebaseSync();
     })();
   </script>
