@@ -611,13 +611,16 @@
 
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand" id="brandHomeBtn" title="홈으로 이동">
-        <div class="brand-logo" style="font-size:12px; letter-spacing:-0.03em;">오늘</div>
-        <div>
-          <div class="brand-title">오늘의 플랜</div>
-          <div class="brand-sub" id="topbarSub">목표 · 루틴 플래너</div>
-          <div id="cloudStatusBadge" style="font-size:11px; font-weight:700; color:var(--parent-green); margin-top:2px;"></div>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div class="brand" id="brandHomeBtn" title="내 플랜으로 이동">
+          <div class="brand-logo" style="font-size:12px; letter-spacing:-0.03em;">오늘</div>
+          <div>
+            <div class="brand-title">오늘의 플랜</div>
+            <div class="brand-sub" id="topbarSub">목표 · 루틴 플래너</div>
+            <div id="cloudStatusBadge" style="font-size:11px; font-weight:700; color:var(--parent-green); margin-top:2px;"></div>
+          </div>
         </div>
+        <button class="btn btn-sm" id="openSettingsBtn" title="앱 설정" aria-label="설정" style="display:inline-flex; align-items:center; gap:5px; padding:6px 11px;">⚙️ 설정</button>
       </div>
 
       <div class="topbar-actions">
@@ -626,9 +629,7 @@
           🔔
           <span class="badge-dot" id="notifBadge" style="display:none;">0</span>
         </button>
-        <button class="btn btn-primary btn-sm" id="parentModeBtn">부모님 화면</button>
-        <button class="btn btn-sm" id="logoutBtn" title="현재 기기에서 로그아웃 (저장된 이름 기록은 유지)">로그아웃</button>
-        <button class="btn btn-sm" id="resetAppDataBtn" title="이 앱의 저장 데이터만 초기화">데이터 초기화</button>
+        <button class="btn btn-primary btn-sm" id="parentModeBtn">관리자 화면</button>
       </div>
     </header>
 
@@ -638,11 +639,11 @@
   <!-- Parent PIN Modal -->
   <div class="modal-backdrop" id="pinModal">
     <div class="modal-card" id="pinModalCard">
-      <h3 style="margin:0 0 6px; font-size:18px;">부모님 화면 잠금</h3>
-      <p class="muted" style="margin:0 0 14px;">설정한 부모님 PIN을 입력해 주세요. (영문·숫자 모두 가능)</p>
+      <h3 style="margin:0 0 6px; font-size:18px;">관리자 화면 잠금</h3>
+      <p class="muted" style="margin:0 0 14px;">설정한 관리자 PIN을 입력해 주세요. (영문·숫자 모두 가능)</p>
       <form id="pinVerifyForm" novalidate>
         <div class="pin-input-wrap">
-          <input type="password" id="pinVerifyInput" placeholder="부모님 PIN 직접 입력" autocomplete="off" />
+          <input type="password" id="pinVerifyInput" placeholder="관리자 PIN 직접 입력" autocomplete="off" />
           <button type="button" class="eye-toggle" id="pinVerifyEyeBtn" aria-label="PIN 보이기/숨기기">👁️</button>
         </div>
         <div class="error-banner" id="pinVerifyError"></div>
@@ -657,15 +658,15 @@
   <!-- Enable Parent Mode Modal (free to turn on + set PIN) -->
   <div class="modal-backdrop" id="parentEnableModal">
     <div class="modal-card" id="parentEnableModalCard">
-      <h3 style="margin:0 0 6px; font-size:18px;">🛡️ 부모님 확인 켜기</h3>
-      <p class="muted" style="margin:0 0 14px;">부모님 확인을 켜면 계획 승인·완료 확인·보상 기능을 PIN으로 관리할 수 있어요.</p>
+      <h3 style="margin:0 0 6px; font-size:18px;">🛡️ 관리자 확인 켜기</h3>
+      <p class="muted" style="margin:0 0 14px;">관리자 확인을 켜면 계획 승인·완료 확인·보상 기능을 PIN으로 관리할 수 있어요.</p>
       <form id="parentEnableForm" novalidate>
         <div class="pin-input-wrap" style="margin-bottom:8px;">
-          <input type="password" id="enablePinInput" placeholder="새 부모님 PIN 입력 (한글·영문·숫자)" autocomplete="off" />
+          <input type="password" id="enablePinInput" placeholder="새 관리자 PIN 입력 (한글·영문·숫자)" autocomplete="off" />
           <button type="button" class="eye-toggle" id="enablePinEyeBtn" aria-label="PIN 보이기/숨기기">👁️</button>
         </div>
         <div class="pin-input-wrap">
-          <input type="password" id="enablePinConfirmInput" placeholder="새 부모님 PIN 한 번 더 입력" autocomplete="off" />
+          <input type="password" id="enablePinConfirmInput" placeholder="새 관리자 PIN 한 번 더 입력" autocomplete="off" />
           <button type="button" class="eye-toggle" id="enablePinConfirmEyeBtn" aria-label="PIN 확인 보이기/숨기기">👁️</button>
         </div>
         <div class="error-banner" id="parentEnableError"></div>
@@ -681,11 +682,11 @@
   <!-- Disable Parent Mode Modal (requires existing PIN) -->
   <div class="modal-backdrop" id="parentDisableModal">
     <div class="modal-card" id="parentDisableModalCard">
-      <h3 style="margin:0 0 6px; font-size:18px;">🔓 부모님 확인 끄기</h3>
-      <p class="muted" style="margin:0 0 14px;">부모님 확인을 끄려면 기존에 설정해 둔 부모님 PIN을 입력해야 해요.</p>
+      <h3 style="margin:0 0 6px; font-size:18px;">🔓 관리자 확인 끄기</h3>
+      <p class="muted" style="margin:0 0 14px;">관리자 확인을 끄려면 기존에 설정해 둔 관리자 PIN을 입력해야 해요.</p>
       <form id="parentDisableForm" novalidate>
         <div class="pin-input-wrap">
-          <input type="password" id="disablePinInput" placeholder="기존 부모님 PIN 입력" autocomplete="off" />
+          <input type="password" id="disablePinInput" placeholder="기존 관리자 PIN 입력" autocomplete="off" />
           <button type="button" class="eye-toggle" id="disablePinEyeBtn" aria-label="PIN 보이기/숨기기">👁️</button>
         </div>
         <div class="error-banner" id="parentDisableError"></div>
@@ -725,13 +726,38 @@
     </div>
   </div>
 
+  <!-- Logout Confirm Modal -->
+  <div class="modal-backdrop" id="logoutModal">
+    <div class="modal-card">
+      <h3 style="margin:0 0 8px; font-size:18px;">정말 로그아웃 하시겠습니까?</h3>
+      <p class="muted" style="margin:0 0 16px;">
+        현재 기기에서 앱 세션을 종료하고 처음 화면으로 돌아갑니다. 최근 사용한 이름 기록은 유지되며, 이 기기에 임시 저장된 현재 가족 데이터는 정리됩니다.
+      </p>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button type="button" class="btn" id="logoutCancelBtn">취소</button>
+        <button type="button" class="btn btn-danger" id="logoutConfirmBtn">로그아웃하기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-card" style="max-width:460px;">
+      <div class="section-header" style="margin-bottom:12px;">
+        <h3 style="margin:0; font-size:18px;">⚙️ 설정</h3>
+        <button type="button" class="btn btn-sm" id="closeSettingsBtn">닫기</button>
+      </div>
+      <div id="settingsModalBody" style="display:grid; gap:12px; max-height:70vh; overflow-y:auto;"></div>
+    </div>
+  </div>
+
     <!-- Camera Capture Modal -->
   <div class="modal-backdrop" id="cameraModal">
     <div class="modal-card" style="max-width:480px;">
       <div class="section-header" style="margin-bottom:10px;">
         <div>
           <h3 style="margin:0; font-size:17px;">📷 공부 인증 사진 찍기</h3>
-          <span class="muted" id="cameraTargetLabel">오늘 한 공부를 찍어서 부모님께 보내요!</span>
+          <span class="muted" id="cameraTargetLabel">오늘 한 공부를 찍어서 관리자에게 보내요!</span>
         </div>
         <button type="button" class="btn btn-sm" id="cameraCloseBtn">닫기</button>
       </div>
@@ -757,10 +783,10 @@
         </label>
       </div>
       <div id="cameraConfirmControls" style="display:none; margin-top:12px;">
-        <input type="text" id="cameraMemoInput" placeholder="부모님께 남길 한마디 (예: 수학 2장 다 풀었어요!)" style="margin-bottom:10px;" />
+        <input type="text" id="cameraMemoInput" placeholder="관리자에게 남길 한마디 (예: 수학 2장 다 풀었어요!)" style="margin-bottom:10px;" />
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn" id="cameraRetakeBtn" style="flex:1;">다시 찍기</button>
-          <button type="button" class="btn btn-green" id="cameraSendBtn" style="flex:2;">💌 부모님께 인증 보내기</button>
+          <button type="button" class="btn btn-green" id="cameraSendBtn" style="flex:2;">💌 관리자에게 인증 보내기</button>
         </div>
       </div>
     </div>
@@ -783,6 +809,16 @@
     (function () {
       const STORAGE_KEY = 'today-plan-family-v1';
       const RECENT_KIDS_KEY = 'today-plan-recent-kids-v1';
+      const MY_KID_KEY = 'today-plan-my-kid-v1';
+      function getDeviceMyKidId() {
+        try { return localStorage.getItem(MY_KID_KEY) || ''; } catch (e) { return ''; }
+      }
+      function setDeviceMyKidId(kidId) {
+        try {
+          if (kidId) localStorage.setItem(MY_KID_KEY, kidId);
+          else localStorage.removeItem(MY_KID_KEY);
+        } catch (e) {}
+      }
       function getRecentKidNames() {
         try { const arr = JSON.parse(localStorage.getItem(RECENT_KIDS_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch (e) { return []; }
       }
@@ -1358,12 +1394,12 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             <div class="setup-hero">
               <div style="font-size:36px;">📅✨</div>
               <h1>오늘의 플랜 시작하기</h1>
-              <p class="muted">회원가입 없이 이름과 기본 루틴만 정하면 바로 시작해요. 부모님 확인 기능은 필요할 때만 켜서 쓸 수 있어요.</p>
+              <p class="muted">회원가입 없이 이름과 기본 루틴만 정하면 바로 시작해요. 관리자 확인 기능은 필요할 때만 켜서 쓸 수 있어요.</p>
             </div>
             <form id="setupForm" class="setup-grid" novalidate>
               <div class="card" style="box-shadow:none; background:var(--surface-soft);">
-                <h3 style="margin:0 0 8px; font-size:16px;">1. 사용자(아이) 프로필 등록</h3>
-                <p class="muted" style="margin:0 0 12px;">사용할 이름(또는 자녀 이름)을 입력하고 추가해 주세요.</p>
+                <h3 style="margin:0 0 8px; font-size:16px;">1. 사용자 프로필 등록</h3>
+                <p class="muted" style="margin:0 0 12px;">사용할 이름을 입력하고 추가해 주세요.</p>
                 <div style="display:grid; gap:8px;">
                   <div style="display:flex; gap:8px;">
                     <input type="text" id="setupKidNameInput" placeholder="이름 (예: 홍길동)" value="${escapeHtml(ui.setupDraft.kidName)}" />
@@ -1388,24 +1424,24 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
               </div>
 
               <div class="card" style="box-shadow:none; background:var(--surface-soft);">
-                <h3 style="margin:0 0 8px; font-size:16px;">2. 부모님 확인 &amp; PIN 설정</h3>
+                <h3 style="margin:0 0 8px; font-size:16px;">2. 관리자 확인 핀 설정</h3>
                 <div style="display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px;">
-                  <button type="button" class="tab-pill ${ui.setupDraft.parentModeEnabled !== false ? 'active' : ''}" data-setup-parent-mode="on">🛡️ 부모님 확인 켜기</button>
-                  <button type="button" class="tab-pill ${ui.setupDraft.parentModeEnabled === false ? 'active' : ''}" data-setup-parent-mode="off">🙋 혼자 쓰기 (부모님 확인 끄기)</button>
+                  <button type="button" class="tab-pill ${ui.setupDraft.parentModeEnabled !== false ? 'active' : ''}" data-setup-parent-mode="on">🛡️ 관리자 확인 켜기</button>
+                  <button type="button" class="tab-pill ${ui.setupDraft.parentModeEnabled === false ? 'active' : ''}" data-setup-parent-mode="off">🙋 혼자 쓰기</button>
                 </div>
                 ${ui.setupDraft.parentModeEnabled !== false ? `
                   <p class="muted" style="margin:0 0 10px;">한글·영문·숫자 모두 사용할 수 있어요. 실수 방지를 위해 두 번 입력해 주세요.</p>
                   <div class="pin-input-wrap" style="margin-bottom:8px;">
-                    <input type="password" id="setupPinInput" placeholder="부모님 PIN 직접 입력" autocomplete="off" value="${escapeHtml(ui.setupDraft.pin)}" />
+                    <input type="password" id="setupPinInput" placeholder="관리자 PIN 직접 입력" autocomplete="off" value="${escapeHtml(ui.setupDraft.pin)}" />
                     <button type="button" class="eye-toggle" id="setupPinEyeBtn" aria-label="PIN 보이기/숨기기">👁️</button>
                   </div>
                   <div class="pin-input-wrap">
-                    <input type="password" id="setupPinConfirmInput" placeholder="부모님 PIN 한 번 더 입력" autocomplete="off" value="${escapeHtml(ui.setupDraft.pinConfirm)}" />
+                    <input type="password" id="setupPinConfirmInput" placeholder="관리자 PIN 한 번 더 입력" autocomplete="off" value="${escapeHtml(ui.setupDraft.pinConfirm)}" />
                     <button type="button" class="eye-toggle" id="setupPinConfirmEyeBtn" aria-label="PIN 확인 보이기/숨기기">👁️</button>
                   </div>
                 ` : `
                   <div style="padding:10px 12px; border-radius:10px; background:var(--surface-solid); border:1px solid var(--border); font-size:12.5px; color:var(--text-muted);">
-                    🙋 <strong>혼자 쓰는 플랜 모드</strong>로 시작해요.<br/>부모님 승인 없이 직접 계획을 세우고 바로 완료 체크할 수 있고, 나중에 원할 때 언제든 상단 버튼으로 부모님 확인을 켜고 PIN을 설정할 수 있어요.
+                    🙋 <strong>혼자 쓰는 플랜 모드</strong>로 시작해요.<br/>관리자 승인 없이 직접 계획을 세우고 바로 완료 체크할 수 있고, 나중에 원할 때 언제든 상단 버튼이나 설정에서 관리자 확인을 켜고 PIN을 설정할 수 있어요.
                   </div>
                 `}
                 <div class="error-banner" id="setupError"></div>
@@ -1444,7 +1480,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
 
             <div class="card" style="box-shadow:none; background:var(--surface-soft); margin-top:14px;">
               <h3 style="margin:0 0 6px; font-size:15px;">🔗 이미 다른 기기에서 만든 가족이 있나요?</h3>
-              <p class="muted" style="margin:0 0 10px;">다른 기기(부모님 폰/아이 태블릿)의 <strong>가족 연결 코드</strong>나 <strong>초대 코드</strong>를 입력하면 내 아이 목록만 안전하게 불러와요.</p>
+              <p class="muted" style="margin:0 0 10px;">다른 기기(관리자 폰/개인 태블릿)의 <strong>가족 연결 코드</strong>나 <strong>초대 코드</strong>를 입력하면 내 아이 목록만 안전하게 불러와요.</p>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <input type="text" id="joinFamilyCodeInput" placeholder="가족 연결 코드 입력 (예: FAM123 또는 6자리 코드)" style="flex:1; min-width:180px;" value="${escapeHtml(ui.setupDraft.joinCode)}" />
                 <button type="button" class="btn btn-green" id="joinFamilyBtn">이 가족에 연결</button>
@@ -1592,10 +1628,10 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           const pinConfEl = document.getElementById('setupPinConfirmInput');
           const pin = pinEl ? pinEl.value.trim() : '';
           const pinConfirm = pinConfEl ? pinConfEl.value.trim() : '';
-          if (ui.setupKids.length === 0) { errBox.textContent = '사용자(아이)를 최소 1명 이상 등록해 주세요.'; errBox.classList.add('visible'); return; }
+          if (ui.setupKids.length === 0) { errBox.textContent = '사용자를 최소 1명 이상 등록해 주세요.'; errBox.classList.add('visible'); return; }
           if (useParentMode) {
-            if (!pin) { errBox.textContent = '부모님 PIN을 입력해 주세요.'; errBox.classList.add('visible'); return; }
-            if (pin !== pinConfirm) { errBox.textContent = '두 번 입력한 부모님 PIN이 서로 달라요. 다시 확인해 주세요.'; errBox.classList.add('visible'); return; }
+            if (!pin) { errBox.textContent = '관리자 PIN을 입력해 주세요.'; errBox.classList.add('visible'); return; }
+            if (pin !== pinConfirm) { errBox.textContent = '두 번 입력한 관리자 PIN이 서로 달라요. 다시 확인해 주세요.'; errBox.classList.add('visible'); return; }
           }
 
           const pendingRTitle = document.getElementById('setupRoutineTitle').value.trim();
@@ -1644,8 +1680,15 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             await pushFamilyToCloud();
             subscribeFamilyDoc(state.familyId);
           }
-          ui.activeKidId = state.kids[0].id;
-          ui.view = 'home';
+          if (state.kids.length === 1) {
+            setDeviceMyKidId(state.kids[0].id);
+            ui.activeKidId = state.kids[0].id;
+            ui.view = 'kid';
+          } else {
+            setDeviceMyKidId('');
+            ui.activeKidId = state.kids[0].id;
+            ui.view = 'home';
+          }
           render();
         });
 
@@ -1686,8 +1729,8 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         document.getElementById('appRoot').innerHTML = `
           <div class="card ${enterClass}">
             <div style="text-align:center; padding:8px 10px 18px;">
-              <h1 style="margin:0 0 6px; font-size:clamp(20px, 3vw, 25px);">오늘은 누구의 계획을 볼까요?</h1>
-              <p class="muted">${DAY_FULL[todayIdx]} · ${isParentModeEnabled() ? '아이 체크는 <strong style="color:var(--kid-yellow);">노란색</strong>, 부모님 승인은 <strong style="color:var(--parent-green);">초록색</strong>으로 표시돼요.' : '오늘의 목표와 루틴을 자유롭게 체크해 보세요.'}</p>
+              <h1 style="margin:0 0 6px; font-size:clamp(20px, 3vw, 25px);">이 기기에서 사용할 내 프로필을 선택해 주세요</h1>
+              <p class="muted">${DAY_FULL[todayIdx]} · 한 번 선택하면 내 플랜만 표시돼요. 가족 전체 관리는 <strong>관리자 화면</strong>에서 볼 수 있어요.</p>
             </div>
             <div class="kid-cards-grid">
               ${state.kids.map(kid => {
@@ -1712,7 +1755,9 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         `;
         document.querySelectorAll('[data-open-kid]').forEach(card => {
           card.addEventListener('click', () => {
-            ui.activeKidId = card.getAttribute('data-open-kid');
+            const chosenId = card.getAttribute('data-open-kid');
+            setDeviceMyKidId(chosenId);
+            ui.activeKidId = chosenId;
             ui.selectedDay = getTodayDayIndex();
             ui.kidSubTab = 'plan';
             ui.view = 'kid';
@@ -1777,7 +1822,10 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             </div>
 
             <div class="section-header">
-              <h2 class="section-title">🎒 ${escapeHtml(kid.name)}</h2>
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <h2 class="section-title">🎒 ${escapeHtml(kid.name)}</h2>
+                ${isParentModeEnabled() ? `<button type="button" class="btn btn-sm" id="kidDisableParentModeBtn" title="PIN 입력 후 관리자 확인 끄기">🔓 관리자 확인 끄기</button>` : ''}
+              </div>
               <div class="tabs-bar" style="margin-bottom:0;">
                 <button type="button" class="tab-pill ${ui.kidSubTab === 'plan' ? 'active' : ''}" data-kid-tab="plan">요일별 계획</button>
                 <button type="button" class="tab-pill ${ui.kidSubTab === 'diary' ? 'active' : ''}" data-kid-tab="diary">✏️ 한 줄 일기</button>
@@ -1814,6 +1862,8 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         });
         const dnb = document.getElementById('dismissNightBannerBtn');
         if (dnb) dnb.addEventListener('click', () => { ui.nightBannerDismissedDate = todayISO(); render(); });
+        const kdpBtn = document.getElementById('kidDisableParentModeBtn');
+        if (kdpBtn) kdpBtn.addEventListener('click', openParentDisableModal);
         document.querySelectorAll('[data-kid-tab]').forEach(btn => {
           btn.addEventListener('click', () => { ui.kidSubTab = btn.getAttribute('data-kid-tab'); render(); });
         });
@@ -1883,7 +1933,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           <div class="section-header">
             <div>
               <h3 style="margin:0; font-size:16px;">${DAY_FULL[dayIdx]} 계획표</h3>
-              <span class="muted">${isParentModeEnabled() ? '표에 직접 입력해 초안을 만들고 부모님께 승인을 요청할 수 있어요.' : '표에 직접 입력해 오늘의 목표와 루틴을 바로 추가하고 완료할 수 있어요.'}</span>
+              <span class="muted">${isParentModeEnabled() ? '표에 직접 입력해 초안을 만들고 관리자에게 승인을 요청할 수 있어요.' : '표에 직접 입력해 오늘의 목표와 루틴을 바로 추가하고 완료할 수 있어요.'}</span>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               ${isParentModeEnabled() ? (hasApprovedChange
@@ -1923,7 +1973,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
                   const readPages = (item.lastPage !== '' && item.lastPage !== null && item.prevPage !== '' && item.prevPage !== null) ? Number(item.lastPage) - Number(item.prevPage) : null;
                   let statusHtml = '<span class="status-pill status-todo">진행 전</span>';
                   if (item.approvalStatus === 'draft') statusHtml = '<span class="status-pill status-draft">초안 · 대기</span>';
-                  else if (item.checkStatus === 'parent_approved') statusHtml = isParentModeEnabled() ? '<span class="status-pill status-approved">부모님 승인 ✓</span>' : '<span class="status-pill status-approved">완료 ✓</span>';
+                  else if (item.checkStatus === 'parent_approved') statusHtml = isParentModeEnabled() ? '<span class="status-pill status-approved">관리자 승인 ✓</span>' : '<span class="status-pill status-approved">완료 ✓</span>';
                   else if (item.checkStatus === 'kid_checked') statusHtml = '<span class="status-pill status-kid">아이 완료 · 대기</span>';
                   else if (item.checkStatus === 'redo') statusHtml = '<span class="status-pill status-redo">다시 해보기</span>';
 
@@ -2027,7 +2077,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             kid.changeRequests.push({ id: uid('chg'), dayIdx, note: `${DAY_FULL[dayIdx]} 계획 수정 요청`, status: 'pending', createdAt: todayISO() });
             safeWriteState(state);
             pushNotification('parent', `${kid.name}의 계획 변경 요청`, `${DAY_FULL[dayIdx]} 계획을 수정하고 싶다고 요청했어요.`);
-            showToast('부모님께 계획 변경 요청을 보냈어요!');
+            showToast('관리자에게 계획 변경 요청을 보냈어요!');
             render();
           });
         }
@@ -2089,7 +2139,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
                 showToast('완료 체크했어요!'); playChime(); burstConfetti(window.innerWidth/2, 220);
               }
             } else {
-              if (item.checkStatus === 'parent_approved') { showToast('이미 부모님이 승인한 항목이에요.'); return; }
+              if (item.checkStatus === 'parent_approved') { showToast('이미 관리자가 승인한 항목이에요.'); return; }
               item.checkStatus = item.checkStatus === 'kid_checked' ? 'todo' : 'kid_checked';
               if (item.checkStatus === 'kid_checked') {
                 pushNotification('parent', `${kid.name} 완료 체크!`, `"${item.title}" 완료 승인을 기다리고 있어요.`);
@@ -2234,7 +2284,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
                 ` : ''}
                 ${coupons.length > 0 ? `
                   <div class="card" style="background:var(--surface-soft); box-shadow:none;">
-                    <h3 style="margin:0 0 8px; font-size:15.5px;">🎟️ 부모님이 주신 칭찬 쿠폰</h3>
+                    <h3 style="margin:0 0 8px; font-size:15.5px;">🎟️ 관리자가 보낸 칭찬 쿠폰</h3>
                     ${coupons.map(cp => `
                       <div class="reward-card" style="margin-bottom:8px;">
                         <div><strong>${escapeHtml(cp.title)}</strong> <span class="muted">(${escapeHtml(cp.date)})</span></div>
@@ -2341,7 +2391,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
                 <h3 style="margin:0; font-size:15.5px;">🔗 일회용 가족 초대 코드</h3>
                 <button type="button" class="btn btn-primary btn-sm" id="genInviteCodeBtn">초대 코드 만들기</button>
               </div>
-              ${kid.inviteCode ? `<div style="font-size:20px; font-weight:800; letter-spacing:0.12em; color:var(--primary);">${escapeHtml(kid.inviteCode)}</div>` : '<p class="muted" style="margin:0;">부모님 화면에 입력해 자녀를 연결할 수 있어요.</p>'}
+              ${kid.inviteCode ? `<div style="font-size:20px; font-weight:800; letter-spacing:0.12em; color:var(--primary);">${escapeHtml(kid.inviteCode)}</div>` : '<p class="muted" style="margin:0;">관리자 화면에 입력해 자녀를 연결할 수 있어요.</p>'}
             </div>
           </div>
         `;
@@ -2626,7 +2676,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             <div class="section-header" style="margin-bottom:8px;">
               <div>
                 <h3 style="margin:0; font-size:16px;">✏️ 나만의 비밀 일기장</h3>
-                <span class="muted">🔒 이 비밀 일기는 자신만 볼 수 있게 안전하게 보호되고 있어요. (직접 공유한 글만 부모님께 보여요)</span>
+                <span class="muted">🔒 이 비밀 일기는 자신만 볼 수 있게 안전하게 보호되고 있어요. (직접 공유한 글만 관리자에게 보여요)</span>
               </div>
               <div style="display:flex; gap:6px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm" id="toggleDiaryLockSetBtn">${hasLock ? '🔐 암호 변경/해제' : '🔒 일기 암호 설정'}</button>
@@ -2713,14 +2763,14 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
                 <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                   <strong>${escapeHtml(d.mood)}</strong>
                   <span class="status-pill ${d.isLong ? 'status-draft' : 'status-todo'}" style="font-size:11px; padding:2px 8px;">${d.isLong ? '📖 긴 글' : '📝 한 줄'}</span>
-                  ${d.sharedWithParent ? '<span class="status-pill status-approved" style="font-size:11px; padding:2px 8px;">💌 부모님께 공유됨</span>' : ''}
+                  ${d.sharedWithParent ? '<span class="status-pill status-approved" style="font-size:11px; padding:2px 8px;">💌 관리자에게 공유됨</span>' : ''}
                 </div>
                 <span class="muted">${escapeHtml(d.date)}</span>
               </div>
               ${d.title ? `<div style="font-weight:800; font-size:14.5px; margin-bottom:4px;">${escapeHtml(d.title)}</div>` : ''}
               <div style="font-size:14px; white-space:pre-wrap; line-height:1.55;">${escapeHtml(d.text)}</div>
               <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:8px;">
-                <button type="button" class="btn btn-sm ${d.sharedWithParent ? 'btn-green' : 'btn-yellow'}" data-share-diary="${d.id}">${d.sharedWithParent ? '💌 다시 공유하기' : '💌 부모님께 공유'}</button>
+                <button type="button" class="btn btn-sm ${d.sharedWithParent ? 'btn-green' : 'btn-yellow'}" data-share-diary="${d.id}">${d.sharedWithParent ? '💌 다시 공유하기' : '💌 관리자께 공유'}</button>
               </div>
             </div>
           `).join(''));
@@ -2854,7 +2904,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             safeWriteState(state);
             const preview = (entry.title ? '[' + entry.title + '] ' : '') + entry.text.slice(0, 120) + (entry.text.length > 120 ? '...' : '');
             pushNotification('parent', `💌 ${kid.name}의 일기 공유 (${entry.mood})`, preview);
-            showToast('이 일기를 부모님께 공유하고 알림을 보냈어요!');
+            showToast('이 일기를 관리자에게 공유하고 알림을 보냈어요!');
             render();
           });
         });
@@ -2876,7 +2926,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
       }
 
       function renderParentView(enterClass) {
-        document.getElementById('topbarSub').textContent = '부모님 관리 화면';
+        document.getElementById('topbarSub').textContent = '관리자 화면';
         const { checkPending, draftPending, changePending } = collectPendingApprovals();
         const totalPending = checkPending.length + draftPending.length + changePending.length;
         if (totalPending === 0 && ui.parentSubTab === 'approvals') ui.parentSubTab = 'today';
@@ -2888,8 +2938,8 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
               <div style="display:flex; align-items:center; gap:10px;">
                 ${activeKid ? renderMiniMascot(activeKid) : ''}
                 <div>
-                  <h2 class="section-title">🛡️ 부모님 화면</h2>
-                  <span class="muted">${activeKid ? `${escapeHtml(activeKid.name)} 학생 관리 중 · ` : ''}승인 대기가 있으면 가장 먼저 보여드려요.</span>
+                  <h2 class="section-title">🛡️ 관리자 화면</h2>
+                  <span class="muted">${activeKid ? `${escapeHtml(activeKid.name)} 구성원 관리 중 · ` : ''}승인 대기가 있으면 가장 먼저 보여드려요.</span>
                 </div>
               </div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -2897,8 +2947,8 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
                 <button type="button" class="tab-pill ${ui.parentSubTab === 'today' ? 'active' : ''}" data-parent-tab="today">오늘 · 요일별 계획</button>
                 <button type="button" class="tab-pill ${ui.parentSubTab === 'compete' ? 'active' : ''}" data-parent-tab="compete">🏆 경쟁 · 메달</button>
                 <button type="button" class="tab-pill ${ui.parentSubTab === 'rewards' ? 'active' : ''}" data-parent-tab="rewards">🎁 보상 · 쿠폰</button>
-                <button type="button" class="tab-pill ${ui.parentSubTab === 'history' ? 'active' : ''}" data-parent-tab="history">자녀 관리</button>
-                <button type="button" class="btn btn-sm" id="parentDisableModeHeaderBtn" title="기존 PIN 입력 후 부모님 확인 끄기">🔓 확인 끄기</button>
+                <button type="button" class="tab-pill ${ui.parentSubTab === 'history' ? 'active' : ''}" data-parent-tab="history">구성원 관리</button>
+                <button type="button" class="btn btn-sm" id="parentDisableModeHeaderBtn" title="기존 PIN 입력 후 관리자 확인 끄기">🔓 확인 끄기</button>
                 <button type="button" class="btn btn-sm" id="parentExitBtn">홈으로</button>
               </div>
             </div>
@@ -2911,7 +2961,13 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           </div>
         `;
 
-        document.getElementById('parentExitBtn').addEventListener('click', () => { ui.view = 'home'; render(); });
+        document.getElementById('parentExitBtn').addEventListener('click', () => {
+          const myId = getDeviceMyKidId();
+          if (myId && getKid(myId)) { ui.activeKidId = myId; ui.view = 'kid'; }
+          else if (state.kids.length === 1) { setDeviceMyKidId(state.kids[0].id); ui.activeKidId = state.kids[0].id; ui.view = 'kid'; }
+          else { ui.view = 'home'; }
+          render();
+        });
         const pdHeaderBtn = document.getElementById('parentDisableModeHeaderBtn');
         if (pdHeaderBtn) pdHeaderBtn.addEventListener('click', openParentDisableModal);
         document.querySelectorAll('[data-parent-tab]').forEach(btn => {
@@ -3149,7 +3205,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             `).join('')}
           </div>
           <div class="card" style="background:var(--surface-soft); box-shadow:none; margin-bottom:16px;">
-            <h3 style="margin:0 0 8px; font-size:16px;">🎁 ${escapeHtml(activeKid.name)}의 기간별 보상 설정 (부모님 전용)</h3>
+            <h3 style="margin:0 0 8px; font-size:16px;">🎁 ${escapeHtml(activeKid.name)}의 기간별 보상 설정 (관리자 전용)</h3>
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px;">
               <div><label class="muted" style="display:block; margin-bottom:4px;">목표 책 / 할 일</label><input type="text" id="rwTargetInput" placeholder="예: 한글책" /></div>
               <div>
@@ -3202,9 +3258,9 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         return `
           <div class="setup-grid">
             <div class="card" style="box-shadow:none; background:var(--surface-soft);">
-              <h3 style="margin:0 0 8px; font-size:16px;">👨‍👩‍👧‍👦 자녀 추가 & 초대 코드 연결</h3>
+              <h3 style="margin:0 0 8px; font-size:16px;">👨‍👩‍👧‍👦 구성원 추가 & 초대 코드 연결</h3>
               <div style="display:flex; gap:8px; margin-bottom:10px;">
-                <input type="text" id="parentAddKidInput" placeholder="새 자녀 이름 (예: 홍길동)" />
+                <input type="text" id="parentAddKidInput" placeholder="새 구성원 이름 (예: 홍길동)" />
                 <button type="button" class="btn btn-primary" id="parentAddKidBtn" style="white-space:nowrap;">등록</button>
               </div>
               <div style="display:flex; gap:8px;">
@@ -3213,15 +3269,15 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
               </div>
             </div>
             <div class="card" style="box-shadow:none; background:var(--surface-soft);">
-              <h3 style="margin:0 0 8px; font-size:16px;">🔐 다른 기기(아이 태블릿) 연결</h3>
-              <p class="muted" style="margin:0 0 10px;">등록된 자녀: ${state.kids.map(k => escapeHtml(k.name)).join(', ')}</p>
+              <h3 style="margin:0 0 8px; font-size:16px;">🔐 다른 기기 연결</h3>
+              <p class="muted" style="margin:0 0 10px;">등록된 구성원: ${state.kids.map(k => escapeHtml(k.name)).join(', ')}</p>
               <button type="button" class="btn btn-primary btn-sm" id="createFamilyJoinCodeBtn">가족 연결 코드 발급</button>
               <div id="familyJoinCodeDisplay" style="margin-top:8px; font-size:18px; font-weight:800; color:var(--primary); letter-spacing:0.1em;">${escapeHtml(state.familyJoinCode || '')}</div>
               <div style="margin-top:10px; padding-top:10px; border-top:1px dashed var(--border);">
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                   <button type="button" class="btn btn-sm" id="exportBackupJsonBtn">💾 백업 저장 (.json)</button>
                   <label class="btn btn-sm" style="cursor:pointer;">📂 백업 복원 (.json)<input type="file" id="importBackupJsonInput" accept="application/json" style="display:none;" /></label>
-                  <button type="button" class="btn btn-sm btn-danger" id="parentDisableModeBtn">🔓 부모님 확인 끄기</button>
+                  <button type="button" class="btn btn-sm btn-danger" id="parentDisableModeBtn">🔓 관리자 확인 끄기</button>
                 </div>
               </div>
             </div>
@@ -3255,7 +3311,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             if (item.lastPage !== '' && item.lastPage !== null) item.prevPage = Number(item.lastPage);
             recordKidDailyRate(kid, Number(dayIdx));
             safeWriteState(state);
-            pushNotification('kid', '부모님 승인 완료! 💚', `"${item.title}" 승인${item.parentNote ? ' · ' + item.parentNote : ''}`);
+            pushNotification('kid', '관리자 승인 완료! 💚', `"${item.title}" 승인${item.parentNote ? ' · ' + item.parentNote : ''}`);
             showToast('초록색으로 승인 완료!');
             render();
           });
@@ -3351,7 +3407,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         const remindBtn = document.getElementById('parentSoftRemindBtn');
         if (remindBtn && activeKid) {
           remindBtn.addEventListener('click', () => {
-            pushNotification('kid', `💌 부모님의 다정한 응원 (${activeKid.name})`, '오늘 계획 조금씩 같이 해볼까요? 응원하고 있어요!');
+            pushNotification('kid', `💌 관리자의 다정한 응원 (${activeKid.name})`, '오늘 계획 조금씩 같이 해볼까요? 응원하고 있어요!');
             showToast('아이에게 다정한 응원 알림을 보냈어요!');
           });
         }
@@ -3645,7 +3701,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         safeWriteState(state);
         if (fbDb && state.familyId) pushFamilyToCloud();
         document.getElementById('parentEnableModal').classList.remove('open');
-        showToast('기존 PIN으로 부모님 확인을 다시 켰어요!');
+        showToast('기존 PIN으로 관리자 확인을 다시 켰어요!');
         render();
       });
       document.getElementById('parentEnableForm').addEventListener('submit', async (e) => {
@@ -3654,7 +3710,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         const p2 = document.getElementById('enablePinConfirmInput').value.trim();
         const err = document.getElementById('parentEnableError'), card = document.getElementById('parentEnableModalCard');
         if (!p1) {
-          err.textContent = '새 부모님 PIN을 입력해 주세요.'; err.classList.add('visible');
+          err.textContent = '새 관리자 PIN을 입력해 주세요.'; err.classList.add('visible');
           card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); return;
         }
         if (p1 !== p2) {
@@ -3667,7 +3723,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         safeWriteState(state);
         if (fbDb && state.familyId) pushFamilyToCloud();
         document.getElementById('parentEnableModal').classList.remove('open');
-        showToast('부모님 확인을 켰어요! PIN이 설정되었습니다.');
+        showToast('관리자 확인을 켰어요! PIN이 설정되었습니다.');
         render();
       });
 
@@ -3683,7 +3739,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         const enteredHash = entered ? await hashPin(entered) : '';
         const pinOk = entered && (entered === String(state.parentPin) || (state.parentPinHash && enteredHash === state.parentPinHash));
         if (!pinOk) {
-          err.textContent = !entered ? '기존 부모님 PIN을 입력해 주세요.' : 'PIN이 맞지 않아요. 기존 PIN을 입력해야 끌 수 있어요.';
+          err.textContent = !entered ? '기존 관리자 PIN을 입력해 주세요.' : 'PIN이 맞지 않아요. 기존 PIN을 입력해야 끌 수 있어요.';
           err.classList.add('visible'); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
           return;
         }
@@ -3692,7 +3748,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         safeWriteState(state);
         if (fbDb && state.familyId) pushFamilyToCloud();
         document.getElementById('parentDisableModal').classList.remove('open');
-        showToast('부모님 확인을 껐어요. 혼자 쓰는 플랜 모드로 전환되었습니다.');
+        showToast('관리자 확인을 껐어요. 혼자 쓰는 플랜 모드로 전환되었습니다.');
         render();
       });
 
@@ -3707,11 +3763,18 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           openPinModal();
         }
       });
-      document.getElementById('brandHomeBtn').addEventListener('click', () => { if (state.initialized) { ui.view = 'home'; render(); } });
+      document.getElementById('brandHomeBtn').addEventListener('click', () => {
+        if (!state.initialized) return;
+        const myId = getDeviceMyKidId();
+        if (myId && getKid(myId)) { ui.activeKidId = myId; ui.view = 'kid'; }
+        else if (state.kids.length === 1) { setDeviceMyKidId(state.kids[0].id); ui.activeKidId = state.kids[0].id; ui.view = 'kid'; }
+        else { ui.view = 'home'; }
+        render();
+      });
       document.getElementById('themeToggleBtn').addEventListener('click', () => { state.theme = state.theme === 'dark' ? 'light' : 'dark'; safeWriteState(state); applyTheme(); });
 
       function renderNotifModal() {
-        const roleLabel = ui.view === 'parent' ? '🛡️ 부모님 알림' : '🎒 아이 알림';
+        const roleLabel = ui.view === 'parent' ? '🛡️ 관리자 알림' : '🔔 알림';
         const titleEl = document.querySelector('#notifModal h3');
         if (titleEl) titleEl.textContent = roleLabel;
         const list = getVisibleNotifications();
@@ -3822,8 +3885,8 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         camState.capturedDataUrl = '';
         document.getElementById('cameraMemoInput').value = '';
         document.getElementById('cameraTargetLabel').textContent = item && item.title
-          ? `"${item.title}" 인증 사진을 찍어 부모님께 보내요!`
-          : `${kid.name}의 공부 인증 사진을 찍어 부모님께 보내요!`;
+          ? `"${item.title}" 인증 사진을 찍어 관리자에게 보내요!`
+          : `${kid.name}의 공부 인증 사진을 찍어 관리자에게 보내요!`;
         document.getElementById('cameraModal').classList.add('open');
         startCameraStream();
       }
@@ -3884,7 +3947,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         pushNotification('parent', `📷 ${kid.name}의 공부 인증!`, bodyMsg, camState.capturedDataUrl);
         stopCameraStream();
         document.getElementById('cameraModal').classList.remove('open');
-        showToast('부모님께 인증 사진과 알림을 보냈어요!');
+        showToast('관리자에게 인증 사진과 알림을 보냈어요!');
         render();
       });
 
@@ -3916,23 +3979,130 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         }, Math.min(360, items.length * 35 + 220));
       });
 
-      document.getElementById('logoutBtn').addEventListener('click', async () => {
-        if (!state.initialized) { showToast('현재 로그인된 가족이 없어요.'); return; }
+      function openLogoutConfirmModal() {
+        if (!state.initialized) { showToast('현재 로그인된 계정이 없어요.'); return; }
+        document.getElementById('logoutModal').classList.add('open');
+      }
+      document.getElementById('logoutCancelBtn').addEventListener('click', () => document.getElementById('logoutModal').classList.remove('open'));
+      document.getElementById('logoutConfirmBtn').addEventListener('click', async () => {
         saveRecentKidNames((state.kids || []).map(k => k.name));
         if (fbUnsub) { try { fbUnsub(); } catch (e) {} fbUnsub = null; }
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        setDeviceMyKidId('');
         state = { initialized: false, familyId: '', theme: state.theme || 'light', parentModeEnabled: true, parentPin: '', parentPinHash: '', kids: [], notifications: [] };
         ui.setupKids = []; ui.view = 'setup'; ui.activeKidId = null; ui.lastRenderedView = null; ui.unlockedDiaries = {};
+        document.getElementById('logoutModal').classList.remove('open');
+        document.getElementById('settingsModal').classList.remove('open');
         updateNotifBadge();
-        showToast('로그아웃되었어요. 저장된 이름으로 다시 시작하거나 새 가족을 만들 수 있어요.');
+        showToast('로그아웃되었어요. 저장된 이름으로 다시 시작하거나 새 플랜을 만들 수 있어요.');
         render();
       });
 
-      document.getElementById('resetAppDataBtn').addEventListener('click', () => document.getElementById('resetModal').classList.add('open'));
+      function renderSettingsModal() {
+        const body = document.getElementById('settingsModalBody');
+        if (!body) return;
+        const myId = getDeviceMyKidId();
+        const myKid = myId ? getKid(myId) : null;
+        const isDark = state.theme === 'dark';
+        const isLargeFont = document.body.classList.contains('large-font-mode');
+        const pEnabled = isParentModeEnabled();
+        body.innerHTML = `
+          <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
+            <div style="font-weight:800; font-size:14px; margin-bottom:6px;">👤 현재 사용자</div>
+            <div class="muted" style="font-size:13px; margin-bottom:8px;">
+              ${state.initialized ? (myKid ? `현재 기기: <strong>${escapeHtml(myKid.name)}</strong> (총 ${state.kids.length}명 등록됨)` : `총 ${state.kids.length}명 등록됨`) : '초기 설정 전입니다.'}
+            </div>
+            ${state.initialized && state.kids.length > 1 ? `
+              <button type="button" class="btn btn-sm" id="settingsSwitchUserBtn">🔄 이 기기 사용자 다시 선택</button>
+            ` : ''}
+          </div>
+
+          <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
+            <div style="font-weight:800; font-size:14px; margin-bottom:6px;">🛡️ 관리자 확인 모드</div>
+            <div class="muted" style="font-size:13px; margin-bottom:8px;">
+              현재 상태: <strong>${pEnabled ? '켜짐 (PIN 보호)' : '꺼짐 (혼자 쓰기)'}</strong>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${state.initialized ? (pEnabled
+                ? `<button type="button" class="btn btn-sm btn-danger" id="settingsDisableParentBtn">🔓 PIN 입력 후 끄기</button>`
+                : `<button type="button" class="btn btn-sm btn-primary" id="settingsEnableParentBtn">🛡️ 관리자 확인 켜기</button>`
+              ) : '<span class="muted" style="font-size:12px;">초기 설정 후 변경할 수 있어요.</span>'}
+            </div>
+          </div>
+
+          <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
+            <div style="font-weight:800; font-size:14px; margin-bottom:8px;">🎨 화면 · 사용 환경</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" id="settingsThemeBtn">${isDark ? '☀️ 라이트 모드' : '🌙 다크 모드'}</button>
+              <button type="button" class="btn btn-sm" id="settingsLargeFontBtn">${isLargeFont ? '가 기본 글씨' : '가+ 큰 글씨'}</button>
+              <button type="button" class="btn btn-sm" id="settingsSoundBtn">${ui.soundMuted ? '🔇 효과음 꺼짐' : '🔊 효과음 켜짐'}</button>
+            </div>
+          </div>
+
+          <div style="padding:12px; border-radius:12px; background:var(--surface-soft); border:1px solid var(--border);">
+            <div style="font-weight:800; font-size:14px; margin-bottom:8px;">💾 데이터 · 계정</div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              ${state.initialized ? `<button type="button" class="btn btn-sm" id="settingsLogoutBtn">🚪 로그아웃</button>` : ''}
+              <button type="button" class="btn btn-sm btn-danger" id="settingsResetBtn">🗑️ 데이터 초기화</button>
+            </div>
+          </div>
+        `;
+        const swBtn = document.getElementById('settingsSwitchUserBtn');
+        if (swBtn) swBtn.addEventListener('click', () => {
+          if (isParentModeEnabled() && ui.view !== 'parent') {
+            document.getElementById('settingsModal').classList.remove('open');
+            showToast('가족 간 프로필 전환은 관리자 화면에서 PIN 확인 후 할 수 있어요.');
+            openPinModal();
+            return;
+          }
+          setDeviceMyKidId('');
+          ui.view = 'home';
+          document.getElementById('settingsModal').classList.remove('open');
+          render();
+        });
+        const enBtn = document.getElementById('settingsEnableParentBtn');
+        if (enBtn) enBtn.addEventListener('click', () => {
+          document.getElementById('settingsModal').classList.remove('open');
+          openParentEnableModal();
+        });
+        const disBtn = document.getElementById('settingsDisableParentBtn');
+        if (disBtn) disBtn.addEventListener('click', () => {
+          document.getElementById('settingsModal').classList.remove('open');
+          openParentDisableModal();
+        });
+        document.getElementById('settingsThemeBtn').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          safeWriteState(state); applyTheme(); renderSettingsModal();
+        });
+        document.getElementById('settingsLargeFontBtn').addEventListener('click', () => {
+          document.body.classList.toggle('large-font-mode');
+          renderSettingsModal();
+        });
+        document.getElementById('settingsSoundBtn').addEventListener('click', () => {
+          ui.soundMuted = !ui.soundMuted;
+          renderSettingsModal();
+        });
+        const loBtn = document.getElementById('settingsLogoutBtn');
+        if (loBtn) loBtn.addEventListener('click', () => {
+          document.getElementById('settingsModal').classList.remove('open');
+          openLogoutConfirmModal();
+        });
+        document.getElementById('settingsResetBtn').addEventListener('click', () => {
+          document.getElementById('settingsModal').classList.remove('open');
+          document.getElementById('resetModal').classList.add('open');
+        });
+      }
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        renderSettingsModal();
+        document.getElementById('settingsModal').classList.add('open');
+      });
+      document.getElementById('closeSettingsBtn').addEventListener('click', () => document.getElementById('settingsModal').classList.remove('open'));
+
       document.getElementById('resetCancelBtn').addEventListener('click', () => document.getElementById('resetModal').classList.remove('open'));
       document.getElementById('resetConfirmBtn').addEventListener('click', async () => {
         try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         try { if ('caches' in window) await caches.delete(CACHE_NAME); } catch (e) {}
+        setDeviceMyKidId('');
         state = { initialized: false, theme: state.theme || 'light', parentModeEnabled: true, parentPin: '', parentPinHash: '', kids: [], notifications: [] };
         try { localStorage.removeItem(RECENT_KIDS_KEY); } catch (e) {}
         ui.setupKids = []; ui.setupDraft = null; ui.view = 'setup'; ui.lastRenderedView = null; ui.unlockedDiaries = {};
@@ -3946,21 +4116,32 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         const pmBtn = document.getElementById('parentModeBtn');
         if (pmBtn) {
           if (!state.initialized) {
-            pmBtn.textContent = '부모님 화면';
+            pmBtn.textContent = '관리자 화면';
             pmBtn.className = 'btn btn-primary btn-sm';
           } else if (!isParentModeEnabled()) {
-            pmBtn.textContent = '🛡️ 부모님 확인 켜기';
+            pmBtn.textContent = '🛡️ 관리자 확인 켜기';
             pmBtn.className = 'btn btn-sm';
           } else if (ui.view === 'parent') {
             pmBtn.textContent = '🎒 내 화면으로';
             pmBtn.className = 'btn btn-yellow btn-sm';
           } else {
-            pmBtn.textContent = '부모님 화면';
+            pmBtn.textContent = '관리자 화면';
             pmBtn.className = 'btn btn-primary btn-sm';
           }
         }
         const enterClass = ui.lastRenderedView !== ui.view ? 'view-enter' : '';
         ui.lastRenderedView = ui.view;
+        if (state.initialized && ui.view === 'home') {
+          const myId = getDeviceMyKidId();
+          if (myId && getKid(myId)) {
+            ui.activeKidId = myId;
+            ui.view = 'kid';
+          } else if (state.kids && state.kids.length === 1) {
+            setDeviceMyKidId(state.kids[0].id);
+            ui.activeKidId = state.kids[0].id;
+            ui.view = 'kid';
+          }
+        }
         if (!state.initialized || ui.view === 'setup') renderSetup(enterClass);
         else if (ui.view === 'home') renderHome(enterClass);
         else if (ui.view === 'kid') renderKidView(enterClass);
