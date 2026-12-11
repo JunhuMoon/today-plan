@@ -621,10 +621,11 @@
     <header class="topbar">
       <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
         <div class="brand" id="brandHomeBtn" title="내 플랜으로 이동">
-          <div class="brand-logo" style="font-size:12px; letter-spacing:-0.03em;">오늘</div>
+          <div class="brand-logo" style="font-size:11px; letter-spacing:-0.03em;">Pado</div>
           <div>
-            <div class="brand-title">오늘의 플랜</div>
-            <div class="brand-sub" id="topbarSub">목표 · 루틴 플래너</div>
+            <div class="brand-title">Pado</div>
+            <div class="brand-sub" style="font-weight:700; color:var(--primary);">Plan and do it</div>
+            <div class="brand-sub" id="topbarSub" style="font-size:11px; margin-top:1px;">목표 · 루틴 플래너</div>
             <div id="cloudStatusBadge" style="font-size:11px; font-weight:700; color:var(--parent-green); margin-top:2px;"></div>
           </div>
         </div>
@@ -836,7 +837,7 @@
       const STORAGE_KEY = 'today-plan-family-v1';
       const RECENT_KIDS_KEY = 'today-plan-recent-kids-v1';
       const MY_KID_KEY = 'today-plan-my-kid-v1';
-      const APP_VERSION = 'v24';
+      const APP_VERSION = 'v25';
       const ADMIN_LABEL_PRESETS = ['부모님', '코치', '선생님', '멘토', '파트너'];
       const ACCENT_COLORS = [
         { id: '#4f46e5', name: '인디고', soft: 'rgba(79, 70, 229, 0.12)' },
@@ -1461,7 +1462,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           <div class="card ${enterClass}">
             <div class="setup-hero">
               <div style="font-size:36px;">📅✨</div>
-              <h1>오늘의 플랜 시작하기</h1>
+              <h1>Pado <span style="font-size:0.65em; font-weight:700; color:var(--primary);">Plan and do it</span></h1>
               <p class="muted">회원가입 없이 이름과 기본 루틴만 정하면 바로 시작해요. 관리자 확인 기능은 필요할 때만 켜서 쓸 수 있어요.</p>
             </div>
             <form id="setupForm" class="setup-grid" novalidate>
@@ -1523,7 +1524,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
                 `}
                 <div class="error-banner" id="setupError"></div>
                 <div style="margin-top:16px;">
-                  <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">오늘의 플랜 시작하기</button>
+                  <button type="submit" class="btn btn-primary" style="width:100%; padding:11px;">Pado 시작하기</button>
                 </div>
               </div>
             </form>
@@ -4494,7 +4495,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         try { localStorage.removeItem(RECENT_KIDS_KEY); } catch (e) {}
         ui.setupKids = []; ui.setupDraft = null; ui.view = 'setup'; ui.lastRenderedView = null; ui.unlockedDiaries = {};
         document.getElementById('resetModal').classList.remove('open');
-        updateNotifBadge(); showToast('오늘의 플랜 데이터를 초기화했어요.'); render();
+        updateNotifBadge(); showToast('Pado 데이터를 초기화했어요.'); render();
       });
 
       function render() {
