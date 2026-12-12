@@ -638,53 +638,65 @@
     .pado-splash-mascot {
       width: 142px; height: 142px; object-fit: contain;
       filter: drop-shadow(0 14px 24px rgba(15, 23, 42, 0.28));
+      will-change: transform;
       animation: padoMascotBob 1.8s ease-in-out 0.65s infinite;
     }
     .pado-splash-title {
       font-size: clamp(44px, 9vw, 64px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05;
       text-shadow: 0 6px 22px rgba(15, 23, 42, 0.28);
-      display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap;
-      padding: 12px 20px; margin: -12px auto 0;
-      animation: padoTextSweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+      display: inline-flex; align-items: baseline; justify-content: center;
+    }
+    .pado-splash-title .pado-ch {
+      display: inline-block;
+      opacity: 0;
+      transform: translate3d(-22px, 6px, 0) scale(0.88);
+      will-change: transform, opacity;
+      animation: padoCharGlide 0.52s cubic-bezier(0.22, 1, 0.36, 1) calc(0.22s + var(--i) * 0.055s) forwards;
     }
     .pado-splash-sub {
       margin-top: 8px; font-size: 16px; font-weight: 700; letter-spacing: 0.08em;
       color: rgba(255, 255, 255, 0.92); text-transform: uppercase;
-      display: inline-block; max-width: 0; overflow: hidden; white-space: nowrap;
-      padding: 4px 12px;
-      animation: padoTextSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
+      opacity: 0;
+      transform: translate3d(-24px, 0, 0);
+      will-change: transform, opacity;
+      animation: padoSubGlide 0.54s cubic-bezier(0.22, 1, 0.36, 1) 0.48s forwards;
     }
     .pado-splash-waves {
       position: absolute; left: 0; right: 0; bottom: -4px; height: 34vh; min-height: 170px;
       z-index: 2; pointer-events: none;
+      will-change: transform, opacity;
       animation: padoWaveRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
     }
     .pado-splash-wave-svg {
       position: absolute; bottom: 0; left: 0; width: 200%; height: 100%;
+      will-change: transform;
     }
     .pado-splash-wave-back { animation: padoWaveDrift 5.5s linear infinite; opacity: 0.42; }
     .pado-splash-wave-front { animation: padoWaveDrift 3.6s linear infinite reverse; opacity: 0.88; }
     @keyframes padoMascotPop {
-      0% { opacity: 0; transform: translateY(46px) scale(0.55) rotate(-8deg); }
-      70% { opacity: 1; transform: translateY(-8px) scale(1.06) rotate(2deg); }
-      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+      0% { opacity: 0; transform: translate3d(0, 46px, 0) scale(0.55) rotate(-8deg); }
+      70% { opacity: 1; transform: translate3d(0, -8px, 0) scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1) rotate(0deg); }
     }
     @keyframes padoMascotBob {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-7px); }
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      50% { transform: translate3d(0, -7px, 0); }
     }
-    @keyframes padoTextSweep {
-      0% { max-width: 0; opacity: 0; transform: translateX(-10px); }
-      15% { opacity: 1; }
-      100% { max-width: 420px; opacity: 1; transform: translateX(0); }
+    @keyframes padoCharGlide {
+      0% { opacity: 0; transform: translate3d(-22px, 6px, 0) scale(0.88); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes padoSubGlide {
+      0% { opacity: 0; transform: translate3d(-24px, 0, 0); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     @keyframes padoWaveRise {
-      0% { transform: translateY(65px); opacity: 0.3; }
-      100% { transform: translateY(0); opacity: 1; }
+      0% { transform: translate3d(0, 65px, 0); opacity: 0.3; }
+      100% { transform: translate3d(0, 0, 0); opacity: 1; }
     }
     @keyframes padoWaveDrift {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
+      0% { transform: translate3d(0, 0, 0); }
+      100% { transform: translate3d(-50%, 0, 0); }
     }
 
     /* Duolingo-style Fullscreen Fiery Streak Celebration */
@@ -771,7 +783,7 @@
       <div class="pado-splash-mascot-wrap">
         <img class="pado-splash-mascot" id="padoSplashMascotImg" alt="Pado 마스코트" />
       </div>
-      <div class="pado-splash-title">Pado</div>
+      <div class="pado-splash-title" aria-label="Pado"><span class="pado-ch" style="--i:0">P</span><span class="pado-ch" style="--i:1">a</span><span class="pado-ch" style="--i:2">d</span><span class="pado-ch" style="--i:3">o</span></div>
       <div class="pado-splash-sub">Plan and do it</div>
     </div>
     <div class="pado-splash-waves" aria-hidden="true">
@@ -1027,7 +1039,7 @@
       const STORAGE_KEY = 'today-plan-family-v1';
       const RECENT_KIDS_KEY = 'today-plan-recent-kids-v1';
       const MY_KID_KEY = 'today-plan-my-kid-v1';
-      const APP_VERSION = 'v33';
+      const APP_VERSION = 'v34';
       const ADMIN_LABEL_PRESETS = ['부모님', '코치', '선생님', '멘토', '파트너'];
       const ACCENT_COLORS = [
         { id: '#4f46e5', name: '인디고', soft: 'rgba(79, 70, 229, 0.12)' },
