@@ -1,4 +1,4 @@
-const CACHE_NAME = 'today-plan-shell-v31';
+const CACHE_NAME = 'today-plan-shell-v33';
 const SHELL_ASSETS = [
   './',
   './index.html',
