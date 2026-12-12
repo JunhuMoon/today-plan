@@ -615,6 +615,148 @@
       background: #3182f6; color: #fff; border-color: transparent;
       box-shadow: 0 4px 12px rgba(49, 130, 246, 0.28);
     }
+
+    /* Pado Duolingo-style Wave Splash Overlay */
+    .pado-splash-overlay {
+      position: fixed; inset: 0; z-index: 1600;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: linear-gradient(165deg, #0ea5e9 0%, #2563eb 52%, #4338ca 100%);
+      color: #fff; overflow: hidden; cursor: pointer;
+      transition: opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.45s ease;
+    }
+    .pado-splash-overlay.hiding { opacity: 0; visibility: hidden; pointer-events: none; }
+    .pado-splash-center {
+      position: relative; z-index: 3; display: flex; flex-direction: column;
+      align-items: center; text-align: center; padding: 0 24px; margin-bottom: 42px;
+    }
+    .pado-splash-mascot-wrap {
+      width: 146px; height: 146px; border-radius: 38px;
+      background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(8px);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 20px 48px rgba(15, 23, 42, 0.3);
+      animation: padoMascotPop 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+      margin-bottom: 18px;
+    }
+    .pado-splash-mascot {
+      width: 120px; height: 120px; object-fit: contain;
+      filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.25));
+      animation: padoMascotBob 1.8s ease-in-out 0.65s infinite;
+    }
+    .pado-splash-title {
+      font-size: clamp(44px, 9vw, 64px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05;
+      text-shadow: 0 6px 22px rgba(15, 23, 42, 0.28);
+      clip-path: inset(0 100% 0 0);
+      animation: padoTextSweep 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+    }
+    .pado-splash-sub {
+      margin-top: 8px; font-size: 16px; font-weight: 700; letter-spacing: 0.08em;
+      color: rgba(255, 255, 255, 0.92); text-transform: uppercase;
+      clip-path: inset(0 100% 0 0);
+      animation: padoTextSweep 0.72s cubic-bezier(0.22, 1, 0.36, 1) 0.52s forwards;
+    }
+    .pado-splash-waves {
+      position: absolute; left: 0; right: 0; bottom: -4px; height: 34vh; min-height: 170px;
+      z-index: 2; pointer-events: none;
+      animation: padoWaveRise 0.85s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .pado-splash-wave-svg {
+      position: absolute; bottom: 0; left: 0; width: 200%; height: 100%;
+    }
+    .pado-splash-wave-back { animation: padoWaveDrift 5.5s linear infinite; opacity: 0.42; }
+    .pado-splash-wave-front { animation: padoWaveDrift 3.6s linear infinite reverse; opacity: 0.88; }
+    @keyframes padoMascotPop {
+      0% { opacity: 0; transform: translateY(46px) scale(0.55) rotate(-8deg); }
+      70% { opacity: 1; transform: translateY(-8px) scale(1.06) rotate(2deg); }
+      100% { opacity: 1; transform: translateY(0) scale(1) rotate(0deg); }
+    }
+    @keyframes padoMascotBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes padoTextSweep {
+      0% { clip-path: inset(0 100% 0 0); transform: translateX(-10px); }
+      100% { clip-path: inset(0 0% 0 0); transform: translateX(0); }
+    }
+    @keyframes padoWaveRise {
+      0% { transform: translateY(65px); opacity: 0.3; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes padoWaveDrift {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    /* Duolingo-style Fullscreen Fiery Streak Celebration */
+    .streak-celebration-overlay {
+      position: fixed; inset: 0; z-index: 1650;
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at 50% 34%, #ffb703 0%, #ff8800 38%, #f95700 100%);
+      color: #fff; text-align: center; padding: 28px 20px; cursor: pointer;
+    }
+    .streak-celebration-overlay.open {
+      display: flex;
+      animation: streakOverlayIn 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .streak-flame-stage {
+      position: relative; width: 210px; height: 210px;
+      display: flex; align-items: center; justify-content: center; margin-bottom: 10px;
+    }
+    .streak-flame-aura {
+      position: absolute; inset: 10px; border-radius: 999px;
+      background: radial-gradient(circle, rgba(255, 243, 176, 0.65) 0%, rgba(255, 214, 10, 0.2) 58%, transparent 74%);
+      animation: streakAuraPulse 1.4s ease-in-out infinite;
+    }
+    .streak-flame-svg {
+      position: relative; z-index: 2; width: 185px; height: 185px;
+      filter: drop-shadow(0 14px 28px rgba(180, 45, 0, 0.32));
+      animation: streakFlameBounce 0.72s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    .streak-mascot-badge {
+      position: absolute; z-index: 3; width: 88px; height: 88px; bottom: 26px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 14px rgba(120, 30, 0, 0.35));
+      animation: padoMascotPop 0.76s cubic-bezier(0.34, 1.56, 0.64, 1) 0.1s both;
+    }
+    .streak-days-num {
+      font-size: clamp(64px, 15vw, 96px); font-weight: 900; line-height: 1;
+      text-shadow: 0 8px 24px rgba(160, 45, 0, 0.28);
+      animation: streakNumPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 0.16s both;
+    }
+    .streak-days-label {
+      font-size: clamp(22px, 5vw, 30px); font-weight: 900; margin-top: 6px;
+      text-shadow: 0 4px 12px rgba(160, 45, 0, 0.22);
+      animation: streakNumPop 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) 0.24s both;
+    }
+    .streak-task-sub {
+      margin-top: 10px; font-size: 15px; font-weight: 700;
+      background: rgba(255, 255, 255, 0.2); padding: 7px 16px; border-radius: 999px;
+      max-width: 90vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .streak-continue-btn {
+      margin-top: 26px; padding: 13px 34px; border-radius: 999px; border: none;
+      background: #fff; color: #e85d04; font-size: 16px; font-weight: 900;
+      box-shadow: 0 10px 26px rgba(140, 35, 0, 0.25); cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+    .streak-continue-btn:active { transform: scale(0.96); }
+    @keyframes streakOverlayIn {
+      0% { opacity: 0; transform: scale(1.04); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    @keyframes streakAuraPulse {
+      0%, 100% { transform: scale(0.96); opacity: 0.85; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+    @keyframes streakFlameBounce {
+      0% { transform: scale(0.4) translateY(30px); opacity: 0; }
+      70% { transform: scale(1.08) translateY(-6px); opacity: 1; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+    @keyframes streakNumPop {
+      0% { opacity: 0; transform: scale(0.55) translateY(18px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
   </style>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -622,6 +764,48 @@
 </head>
 <body>
   <div class="bg-glow" id="bgGlow"></div>
+
+  <!-- Pado Duolingo-style Wave Splash -->
+  <div class="pado-splash-overlay" id="padoSplashOverlay" role="dialog" aria-label="Pado 시작 화면">
+    <div class="pado-splash-center">
+      <div class="pado-splash-mascot-wrap">
+        <img class="pado-splash-mascot" id="padoSplashMascotImg" alt="Pado 마스코트" />
+      </div>
+      <div class="pado-splash-title">Pado</div>
+      <div class="pado-splash-sub">Plan and do it</div>
+    </div>
+    <div class="pado-splash-waves" aria-hidden="true">
+      <svg class="pado-splash-wave-svg pado-splash-wave-back" viewBox="0 0 1200 220" preserveAspectRatio="none">
+        <path d="M0,110 C150,40 300,180 450,110 C600,40 750,180 900,110 C1050,40 1125,140 1200,110 L1200,220 L0,220 Z" fill="#ffffff" />
+      </svg>
+      <svg class="pado-splash-wave-svg pado-splash-wave-front" viewBox="0 0 1200 220" preserveAspectRatio="none">
+        <path d="M0,130 C160,190 320,60 480,125 C640,190 800,60 960,125 C1080,170 1140,100 1200,130 L1200,220 L0,220 Z" fill="rgba(255,255,255,0.92)" />
+      </svg>
+    </div>
+  </div>
+
+  <!-- Fullscreen Fiery Streak Celebration -->
+  <div class="streak-celebration-overlay" id="streakCelebrationOverlay" role="dialog" aria-label="연속 달성 축하">
+    <div class="streak-flame-stage">
+      <div class="streak-flame-aura"></div>
+      <svg class="streak-flame-svg" viewBox="0 0 200 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="padoFlameGrad" x1="0%" y1="100%" x2="0%" y2="0%">
+            <stop offset="0%" stop-color="#ff4d00" />
+            <stop offset="55%" stop-color="#ffb703" />
+            <stop offset="100%" stop-color="#fff3b0" />
+          </linearGradient>
+        </defs>
+        <path d="M100 14 C122 48 156 68 156 112 C156 150 132 182 100 186 C68 182 44 150 44 112 C44 82 62 58 76 42 C74 62 84 72 94 74 C90 48 96 28 100 14 Z" fill="url(#padoFlameGrad)" />
+        <path d="M100 68 C116 90 132 105 132 128 C132 152 118 170 100 172 C82 170 68 152 68 128 C68 108 80 94 90 84 C90 96 96 102 100 104 C98 88 99 78 100 68 Z" fill="#fff3b0" opacity="0.72" />
+      </svg>
+      <img class="streak-mascot-badge" id="streakCelebrationMascotImg" alt="마스코트" />
+    </div>
+    <div class="streak-days-num" id="streakCelebrationDays">1일</div>
+    <div class="streak-days-label">일 연속 달성! 🔥</div>
+    <div class="streak-task-sub" id="streakCelebrationTask">오늘의 할 일 완료!</div>
+    <button type="button" class="streak-continue-btn" id="streakCelebrationCloseBtn">계속하기</button>
+  </div>
 
   <div class="app-shell">
     <header class="topbar">
@@ -843,7 +1027,7 @@
       const STORAGE_KEY = 'today-plan-family-v1';
       const RECENT_KIDS_KEY = 'today-plan-recent-kids-v1';
       const MY_KID_KEY = 'today-plan-my-kid-v1';
-      const APP_VERSION = 'v30';
+      const APP_VERSION = 'v31';
       const ADMIN_LABEL_PRESETS = ['부모님', '코치', '선생님', '멘토', '파트너'];
       const ACCENT_COLORS = [
         { id: '#4f46e5', name: '인디고', soft: 'rgba(79, 70, 229, 0.12)' },
@@ -1267,6 +1451,53 @@
         return { total: list.length, done, pct: Math.round((done / list.length) * 100) };
       }
 
+      let splashTimerId = null;
+      function showPadoSplash() {
+        const overlay = document.getElementById('padoSplashOverlay');
+        if (!overlay) return;
+        const img = document.getElementById('padoSplashMascotImg');
+        const activeKid = (state && state.kids && state.kids.length)
+          ? (getKid(ui.activeKidId) || getKid(getDeviceMyKidId()) || state.kids[0])
+          : null;
+        if (img) {
+          const sel = getEffectiveMascotSelection(activeKid);
+          img.src = sel.src;
+        }
+        overlay.classList.remove('hiding');
+        if (splashTimerId) clearTimeout(splashTimerId);
+        const closeSplash = () => {
+          overlay.classList.add('hiding');
+          if (splashTimerId) { clearTimeout(splashTimerId); splashTimerId = null; }
+        };
+        overlay.onclick = closeSplash;
+        splashTimerId = setTimeout(closeSplash, 2100);
+      }
+
+      let streakOverlayTimerId = null;
+      function showStreakCelebration(kid, taskTitle, count) {
+        const overlay = document.getElementById('streakCelebrationOverlay');
+        if (!overlay) return;
+        const daysEl = document.getElementById('streakCelebrationDays');
+        const taskEl = document.getElementById('streakCelebrationTask');
+        const imgEl = document.getElementById('streakCelebrationMascotImg');
+        if (daysEl) daysEl.textContent = `${count}일`;
+        if (taskEl) taskEl.textContent = `"${taskTitle}" 완료! 오늘도 해냈어요`;
+        if (imgEl) {
+          const sel = getEffectiveMascotSelection(kid);
+          imgEl.src = sel.src;
+        }
+        overlay.classList.add('open');
+        if (streakOverlayTimerId) clearTimeout(streakOverlayTimerId);
+        const closeStreak = () => {
+          overlay.classList.remove('open');
+          if (streakOverlayTimerId) { clearTimeout(streakOverlayTimerId); streakOverlayTimerId = null; }
+        };
+        overlay.onclick = closeStreak;
+        const closeBtn = document.getElementById('streakCelebrationCloseBtn');
+        if (closeBtn) closeBtn.onclick = (e) => { e.stopPropagation(); closeStreak(); };
+        streakOverlayTimerId = setTimeout(closeStreak, 2900);
+      }
+
       function updateStreakForTask(kid, taskTitle, completed) {
         if (!taskTitle) return;
         const key = taskTitle.trim();
@@ -1274,6 +1505,7 @@
         if (completed) {
           kid.streaks[key].count += 1;
           kid.streaks[key].missedCount = 0;
+          showStreakCelebration(kid, key, kid.streaks[key].count);
         } else {
           kid.streaks[key].count = 0;
           kid.streaks[key].missedCount += 1;
@@ -2336,6 +2568,57 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
               </tbody>
             </table>
           </div>
+          ${(() => {
+            const diaries = kid.diaries || [];
+            const hasLock = Boolean(kid.diaryPinHash);
+            const unlocked = !hasLock || (ui.unlockedDiaries && ui.unlockedDiaries[kid.id]);
+            if (!unlocked) {
+              return `
+                <div class="card" id="quickDiaryCard" style="background:var(--surface-soft); box-shadow:none; margin-top:16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div>
+                    <h3 style="margin:0; font-size:15px;">✏️ 오늘의 한 줄 일기</h3>
+                    <span class="muted" style="font-size:12.5px;">🔒 비밀 일기장이 잠겨 있어요. 일기 탭에서 암호를 입력해 열어보세요.</span>
+                  </div>
+                  <button type="button" class="btn btn-sm btn-primary" id="quickDiaryOpenTabBtn">🔓 일기 탭에서 열기</button>
+                </div>
+              `;
+            }
+            return `
+              <div class="card" id="quickDiaryCard" style="background:var(--surface-soft); box-shadow:none; margin-top:16px;">
+                <div class="section-header" style="margin-bottom:10px;">
+                  <div>
+                    <h3 style="margin:0; font-size:15.5px;">✏️ 오늘의 한 줄 일기</h3>
+                    <span class="muted" style="font-size:12.5px;">계획표 아래에서 바로 오늘의 기분과 한 줄을 남길 수 있어요.</span>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="quickDiaryOpenTabBtn">전체 일기장 보기 (${diaries.length}) →</button>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <select id="quickDiaryMoodSelect" style="width:auto; min-width:155px;">
+                    ${DIARY_MOODS.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('')}
+                  </select>
+                  <input type="text" id="quickDiaryInput" placeholder="오늘 있었던 일이나 기분을 한 줄로 적어보세요!" style="flex:1; min-width:200px;" />
+                  <button type="button" class="btn btn-primary btn-sm" id="quickDiarySaveBtn">한 줄 저장</button>
+                </div>
+                ${diaries.length > 0 ? `
+                  <div style="display:grid; gap:8px; margin-top:12px;">
+                    ${diaries.slice(0, 2).map(d => `
+                      <div class="diary-item" style="margin-bottom:0; padding:10px 12px;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; margin-bottom:4px;">
+                          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                            <strong>${escapeHtml(d.mood)}</strong>
+                            <span class="muted">${escapeHtml(d.date)}</span>
+                          </div>
+                          <button type="button" class="btn btn-sm btn-danger" data-delete-diary="${d.id}" style="padding:3px 9px; font-size:11.5px;">🗑️ 삭제</button>
+                        </div>
+                        ${d.title ? `<div style="font-weight:800; font-size:13.5px; margin-bottom:2px;">${escapeHtml(d.title)}</div>` : ''}
+                        <div style="font-size:13.5px; white-space:pre-wrap; line-height:1.45;">${escapeHtml(d.text)}</div>
+                      </div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          })()}
         `;
       }
 
@@ -2502,6 +2785,34 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
           btn.addEventListener('click', () => {
             kid.plans[dayIdx] = (kid.plans[dayIdx] || []).filter(t => t.id !== btn.getAttribute('data-delete-item'));
             safeWriteState(state); render();
+          });
+        });
+
+        const qOpenBtn = document.getElementById('quickDiaryOpenTabBtn');
+        if (qOpenBtn) {
+          qOpenBtn.addEventListener('click', () => { ui.kidSubTab = 'diary'; render(); });
+        }
+        const qSaveBtn = document.getElementById('quickDiarySaveBtn');
+        if (qSaveBtn) {
+          qSaveBtn.addEventListener('click', () => {
+            const qMood = (document.getElementById('quickDiaryMoodSelect') || {}).value || DIARY_MOODS[0];
+            const qInp = document.getElementById('quickDiaryInput');
+            const text = ((qInp && qInp.value) || '').trim();
+            if (!text) { showToast('일기 내용을 적어주세요!'); return; }
+            if (!kid.diaries) kid.diaries = [];
+            kid.diaries.unshift({ id: uid('dry'), date: todayISO(), mood: qMood, title: '', text, isLong: false, sharedWithParent: false });
+            safeWriteState(state);
+            showToast('오늘의 한 줄 일기를 저장했어요!');
+            render();
+          });
+        }
+        document.querySelectorAll('[data-delete-diary]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const did = btn.getAttribute('data-delete-diary');
+            kid.diaries = (kid.diaries || []).filter(x => x.id !== did);
+            safeWriteState(state);
+            showToast('일기를 삭제했어요.');
+            render();
           });
         });
       }
@@ -3107,8 +3418,9 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
               </div>
               ${d.title ? `<div style="font-weight:800; font-size:14.5px; margin-bottom:4px;">${escapeHtml(d.title)}</div>` : ''}
               <div style="font-size:14px; white-space:pre-wrap; line-height:1.55;">${escapeHtml(d.text)}</div>
-              <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:8px;">
+              <div style="display:flex; justify-content:flex-end; gap:6px; margin-top:8px; flex-wrap:wrap;">
                 <button type="button" class="btn btn-sm ${d.sharedWithParent ? 'btn-green' : 'btn-yellow'}" data-share-diary="${d.id}">${d.sharedWithParent ? '💌 다시 공유하기' : '💌 관리자께 공유'}</button>
+                <button type="button" class="btn btn-sm btn-danger" data-delete-diary="${d.id}">🗑️ 삭제</button>
               </div>
             </div>
           `).join(''));
@@ -3243,6 +3555,16 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
             const preview = (entry.title ? '[' + entry.title + '] ' : '') + entry.text.slice(0, 120) + (entry.text.length > 120 ? '...' : '');
             pushNotification('parent', `💌 ${kid.name}의 일기 공유 (${entry.mood})`, preview);
             showToast('이 일기를 관리자에게 공유하고 알림을 보냈어요!');
+            render();
+          });
+        });
+
+        document.querySelectorAll('[data-delete-diary]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const did = btn.getAttribute('data-delete-diary');
+            kid.diaries = (kid.diaries || []).filter(x => x.id !== did);
+            safeWriteState(state);
+            showToast('일기를 삭제했어요.');
             render();
           });
         });
@@ -4818,6 +5140,7 @@ document.getElementById('topbarSub').textContent = '처음 시작 설정';
         else if (ui.view === 'parent') renderParentView(enterClass);
       }
       render();
+      showPadoSplash();
       if (state.initialized && getPrefs().appLockEnabled && !ui.appUnlocked) {
         openAppLockOverlay();
       }
